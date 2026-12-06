@@ -18,7 +18,7 @@
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
-    "sync:shared": "rm -rf src/shared && mkdir -p src/shared && cp ../shared/src/*.ts src/shared/",
+    "sync:shared": "node ../scripts/sync-shared.js",
     "prebuild": "npm run sync:shared && prisma generate",
     "prisma:generate": "prisma generate"
   },

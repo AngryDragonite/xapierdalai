@@ -36,4 +36,10 @@ Na komputerze z małą ilością RAM (np. 8 GB) buduj jedną architekturę i z l
 ```bash
 cd android && ./gradlew assembleDebug --max-workers=2 -PreactNativeArchitectures=x86_64 "-Dorg.gradle.jvmargs=-Xmx1536m"
 ```
+## Windows
+- PostgreSQL: Docker Desktop (backend WSL2 działa sam) i `docker compose up -d` w `backend/` – baza pod `localhost:5432`; albo natywny instalator PostgreSQL.
+- Android: `gradlew.bat` zamiast `./gradlew`.
+- Trzymaj repo blisko korzenia dysku (np. `C:\dev\xapierdalai`) i włącz długie ścieżki (`git config --system core.longpaths true` + LongPathsEnabled w Windows) – natywny build RN przekracza limit 260 znaków.
+- Końce linii pilnuje `.gitattributes` (LF w repo, CRLF tylko dla `*.bat`/`*.cmd`/`*.ps1`).
+
 Push wymaga `android/app/google-services.json` (TODO). Statystyki użycia wymagają ręcznego przyznania „Dostęp do danych o użyciu” (opcjonalne).
