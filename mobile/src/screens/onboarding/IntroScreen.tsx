@@ -3,8 +3,8 @@ import { View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { AuthStackParamList } from '../../navigation/types';
 import { AppText, Button, Screen } from '../../components/ui';
-import { colors, personalityColors, spacing } from '../../theme';
-import { CHARACTER_ICON, Icon } from '../../components/Icon';
+import { colors, spacing } from '../../theme';
+import { CharacterAvatar } from '../../components/Character';
 import { ONBOARDING_TOTAL_STEPS } from './OnboardingLayout';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Intro'>;
@@ -16,7 +16,7 @@ export default function IntroScreen({ navigation }: Props) {
       <AppText variant="caption" dim>{`1/${ONBOARDING_TOTAL_STEPS}`}</AppText>
       <View style={{ flexDirection: 'row', gap: spacing.lg, marginVertical: spacing.lg }}>
         {(['GRANDMA', 'TRAINER', 'GENERAL'] as const).map(p => (
-          <Icon key={p} name={CHARACTER_ICON[p]} size={64} color={personalityColors[p]} strokeWidth={1.6} />
+          <CharacterAvatar key={p} personality={p} mood="NEUTRAL" size={72} />
         ))}
       </View>
       <AppText variant="display" style={{ color: colors.primary }}>
