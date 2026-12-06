@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Modal, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, AppState, Animated, Modal, StyleSheet, View } from 'react-native';
 import { Text } from '../Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AchievementDto, LegendaryPraiseDto, ProgressResultDto } from '../../shared';
@@ -70,6 +70,52 @@ export function RewardsProvider({ children }: { children: React.ReactNode }) {
     [t, toast, achievementTitle, refreshMe],
   );
 
+  // Legendary praise sent from the admin panel: shown once (on start, on return to the app and when the
+  // push arrives while the app is open), then acknowledged so it never shows again.
+  const [pendingAck, setPendingAck] = useState(false);
+  const signedIn = !!me;
+  useEffect(() => {
+    if (!signedIn) return;
+    let alive = true;
+    const check = () =>
+      api
+        .get<{ praise: LegendaryPraiseDto | null }>('/gamification/legendary/pending')
+        .then(r => {
+          if (alive && r?.praise) {
+            setLegendary(r.praise);
+            setPendingAck(true);
+          }
+        })
+        .catch(() => undefined);
+    check();
+    const sub = AppState.addEventListener('change', s => {
+      if (s === 'active') check();
+    });
+    let unsubPush: () => void = () => {};
+    try {
+      const messaging = require('@react-native-firebase/messaging') as typeof import('@react-native-firebase/messaging');
+      unsubPush = messaging.onMessage(messaging.getMessaging(), msg => {
+        if (msg?.data?.type === 'LEGENDARY_PRAISE') check();
+      });
+    } catch {
+      /* Firebase not configured */
+    }
+    return () => {
+      alive = false;
+      sub.remove();
+      unsubPush();
+    };
+  }, [signedIn]);
+
+  const closeLegendary = useCallback(() => {
+    setLegendary(null);
+    if (pendingAck) {
+      setPendingAck(false);
+      api.post('/gamification/legendary/ack', {}).catch(() => undefined);
+      refreshMe().catch(() => undefined);
+    }
+  }, [pendingAck, refreshMe]);
+
   const value = useMemo(() => ({ showResult, toast }), [showResult, toast]);
 
   return (
@@ -78,7 +124,7 @@ export function RewardsProvider({ children }: { children: React.ReactNode }) {
       <ToastHost toasts={toasts} onDone={id => setToasts(q => q.filter(x => x.id !== id))} />
       {/* legendary praise has priority; level-up modal shows after it is closed */}
       {legendary ? (
-        <LegendaryPraiseModal praise={legendary} username={me?.profile.username ?? ''} onClose={() => setLegendary(null)} />
+        <LegendaryPraiseModal praise={legendary} username={me?.profile.username ?? ''} onClose={closeLegendary} />
       ) : levelUp ? (
         <LevelUpModal {...levelUp} personality={me?.settings.personality ?? 'TRAINER'} onClose={() => setLevelUp(null)} />
       ) : null}

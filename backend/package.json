@@ -20,7 +20,8 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "sync:shared": "node ../scripts/sync-shared.js",
     "prebuild": "npm run sync:shared && prisma generate",
-    "prisma:generate": "prisma generate"
+    "prisma:generate": "prisma generate",
+    "admin:grant": "node scripts/grant-admin.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

@@ -7,6 +7,7 @@
 | `shared/` | wspólne typy DTO (źródło; kopiowane przez `npm run sync:shared`) |
 | `backend/` | NestJS 11 + Prisma 6 + PostgreSQL, prefiks `/api` |
 | `mobile/` | React Native 0.88 (Android), natywny moduł `ScreenTime` w Kotlinie |
+| `admin/` | panel admina (React + Vite), ten sam backend pod `/api/admin/*` |
 | `docs/` | `SPEC.md`, `API.md`, `AGENTS.md`, notatki obszarów (`notes/`), prośby (`requests/`) |
 | `TODO.md` | wszystkie nierozstrzygnięte decyzje i tymczasowe wartości |
 
@@ -37,6 +38,17 @@ Na komputerze z małą ilością RAM (np. 8 GB) buduj jedną architekturę i z l
 ```bash
 cd android && ./gradlew assembleDebug --max-workers=2 -PreactNativeArchitectures=x86_64 "-Dorg.gradle.jvmargs=-Xmx1536m"
 ```
+## Panel admina
+```bash
+cd backend
+npx prisma migrate dev --name admin-panel   # rola konta, blokady, dziennik audytu
+npm run admin:grant -- twoj@email.pl        # konto założone wcześniej w apce dostaje rolę ADMIN
+cd ../admin
+npm install
+npm run dev                                 # http://localhost:5173 (proxy /api → localhost:3000)
+```
+Panel: użytkownicy (szukaj, dodaj, reset hasła, blokada, rola, usunięcie), cele (podgląd, edycja, postępy), powiadomienie na klik (AI albo własny tekst), legendarna pochwała na klik, grupy z generowaniem raportu na klik, kolejka moderacji, dziennik audytu.
+
 ## Windows
 - PostgreSQL: Docker Desktop (backend WSL2 działa sam) i `docker compose up -d` w `backend/` – baza pod `localhost:5432`; albo natywny instalator PostgreSQL.
 - Android: `gradlew.bat` zamiast `./gradlew`.

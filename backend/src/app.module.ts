@@ -12,6 +12,7 @@ import { AiModule } from './ai/ai.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { ReportsModule } from './reports/reports.module';
 import { SocialModule } from './social/social.module';
+import { AdminModule } from './admin/admin.module';
 
 /** Owned by integrator. Each feature module is owned by one agent – see docs/AGENTS.md. */
 @Module({
@@ -29,6 +30,7 @@ import { SocialModule } from './social/social.module';
     NotificationsModule,
     ReportsModule,
     SocialModule,
+    AdminModule,
   ],
 })
 export class AppModule {}

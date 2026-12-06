@@ -14,7 +14,7 @@ type Row = Record<string, any>;
 
 const MODELS_WITH_ID = new Set([
   'user', 'refreshToken', 'deviceToken', 'goal', 'goalVersion', 'checkpoint', 'goalCycle', 'progressEntry', 'restDay',
-  'xpLedgerEntry', 'streak', 'anomalyFlag', 'aiMessage', 'group', 'activityEvent', 'taunt', 'weeklyReport', 'contentReport',
+  'xpLedgerEntry', 'streak', 'anomalyFlag', 'aiMessage', 'group', 'activityEvent', 'taunt', 'weeklyReport', 'contentReport', 'adminAuditLog',
 ]);
 
 const UNIQUES: Record<string, string[][]> = {
@@ -33,7 +33,7 @@ const UNIQUES: Record<string, string[][]> = {
 };
 
 const DEFAULTS: Record<string, () => Row> = {
-  user: () => ({ avatar: null, birthYear: null, onboardingCompleted: false, createdAt: new Date(), updatedAt: new Date(), deletedAt: null }),
+  user: () => ({ avatar: null, birthYear: null, onboardingCompleted: false, createdAt: new Date(), updatedAt: new Date(), deletedAt: null, role: 'USER', bannedAt: null, bannedReason: null }),
   userSettings: () => ({
     personality: 'TRAINER', roastLevel: 2, roastMode: 'FIXED', notificationsEnabled: true, dailyNotificationBudget: 5,
     notificationWindowStart: 540, notificationWindowEnd: 1260, quietHours: [], fakeAntiCheatEnabled: true, tauntsEnabled: true,

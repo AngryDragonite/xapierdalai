@@ -5,7 +5,7 @@ import { createHash, randomBytes } from 'crypto';
 import type { AuthResponseDto } from '../shared';
 import { PrismaService } from '../common/prisma.service';
 import { clock } from '../common/clock';
-import { conflict, unauthorized } from '../common/errors';
+import { conflict, forbidden, unauthorized } from '../common/errors';
 import { isUniqueViolation } from '../common/prisma-errors';
 import { jwtAccessSecret, type AccessTokenPayload } from '../common/jwt-auth.guard';
 import { UsersService } from '../users/users.service';
@@ -54,6 +54,7 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { email } });
     const ok = user && !user.deletedAt && (await bcrypt.compare(body.password, user.passwordHash));
     if (!user || !ok) throw unauthorized('INVALID_CREDENTIALS', 'Invalid email or password');
+    if (user.bannedAt) throw forbidden('ACCOUNT_BANNED', 'Account is blocked');
     return this.issue(user.id);
   }
 
@@ -70,6 +71,7 @@ export class AuthService {
     if (row.expiresAt <= now) throw unauthorized('REFRESH_TOKEN_EXPIRED', 'Refresh token expired');
     const user = await this.prisma.user.findUnique({ where: { id: row.userId } });
     if (!user || user.deletedAt) throw unauthorized('INVALID_REFRESH_TOKEN', 'Account no longer exists');
+    if (user.bannedAt) throw forbidden('ACCOUNT_BANNED', 'Account is blocked');
     const { count } = await this.prisma.refreshToken.updateMany({ where: { id: row.id, revokedAt: null }, data: { revokedAt: now } });
     if (count !== 1) throw unauthorized('INVALID_REFRESH_TOKEN', 'Refresh token already used');
     return this.issue(row.userId);
