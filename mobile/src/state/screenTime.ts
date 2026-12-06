@@ -34,6 +34,11 @@ export async function syncScreenTimeNow(): Promise<void> {
   }
 }
 
+/** Turns the Android background (WorkManager) sync on/off. Never throws. */
+export function setBackgroundSyncEnabled(enabled: boolean): Promise<void> {
+  return native.setBackgroundSyncEnabled(enabled).catch(() => undefined);
+}
+
 /** Starts mobile-features' foreground auto-sync; returns unsubscribe. Never throws. */
 export function startScreenTimeAutoSync(getConsent: () => boolean | undefined): () => void {
   try {

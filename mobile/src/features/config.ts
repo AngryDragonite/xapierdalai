@@ -12,8 +12,14 @@ export const PROVISIONAL_OS_EVENT_RETENTION_DAYS = 6;
 /** TODO(spec §10 "agregacja sesji"): foreground intervals closer than this = one launch/session. */
 export const PROVISIONAL_SESSION_GAP_MS = 30_000;
 
-/** TODO(spec §10 "interwały"): min. pause between automatic (app start/foreground) syncs. */
-export const PROVISIONAL_AUTO_SYNC_MIN_INTERVAL_MS = 15 * 60_000;
+/** TODO(spec §10 "interwały"): min. pause between automatic (app start/foreground/tab focus) syncs. */
+export const PROVISIONAL_AUTO_SYNC_MIN_INTERVAL_MS = 60_000;
+
+/** TODO(spec §10 "interwały"): periodic sync while the app is open and in the foreground. */
+export const PROVISIONAL_FOREGROUND_SYNC_INTERVAL_MS = 5 * 60_000;
+
+/** TODO(spec §10 "interwały"): Android WorkManager period for background sync (OS minimum is 15). */
+export const PROVISIONAL_BACKGROUND_SYNC_INTERVAL_MIN = 30;
 
 /** TODO(spec §17): emoji set for weekly report reactions ("forma reakcji" undecided). */
 export const PROVISIONAL_REPORT_REACTION_EMOJIS = ['💀', '😂', '🔥', '🤡', '👏'];

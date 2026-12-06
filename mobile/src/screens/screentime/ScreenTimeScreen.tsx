@@ -2,9 +2,10 @@
  * Screen Time (spec §5.3, §10, §19.3).
  * Default export imported by mobile-core navigation.
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, RefreshControl, ScrollView, Switch, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AppIcon } from '../../components/AppIcon';
 import { Text } from '../../components/Text';
 import { api } from '../../api/client';
 import { useSession } from '../../state/session';
@@ -13,9 +14,12 @@ import {
   isScreenTimeSupported,
   isUsageAccessGranted,
   localDateString,
+  onScreenTimeSynced,
   openUsageAccessSettings,
+  requestScreenTimeSync,
   syncScreenTimeDetailed,
 } from '../../native/screenTime';
+import { useFocusEffect } from '@react-navigation/native';
 import { copy } from '../../features/copy';
 import { completenessInfo } from '../../features/completeness';
 import { formatDate, formatDuration, percentChange } from '../../features/format';
@@ -40,6 +44,17 @@ export default function ScreenTimeScreen() {
     () => api.get<ScreenTimeSummaryDto>(`/screen-time/summary?range=${range}&date=${localDateString(new Date())}`),
     [range],
   );
+
+  // automatic sync: on entering the tab (throttled) + refresh the view after any sync (auto, periodic, manual)
+  const consent = me?.settings.trackingConsent;
+  useFocusEffect(
+    useCallback(() => {
+      requestScreenTimeSync(() => consent);
+    }, [consent]),
+  );
+  const reloadSummary = useRef(summary.reload);
+  reloadSummary.current = summary.reload;
+  useEffect(() => onScreenTimeSynced(() => void reloadSummary.current()), []);
 
   const checkPermission = useCallback(() => {
     isUsageAccessGranted().then(setGranted);
@@ -175,7 +190,10 @@ export default function ScreenTimeScreen() {
                 return (
                   <View key={a.packageName} style={{ gap: 4, paddingVertical: 4 }}>
                     <View style={s.between}>
-                      <Text style={s.text}>{a.label}</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                        <AppIcon packageName={a.packageName} label={a.label} size={22} />
+                        <Text style={s.text}>{a.label}</Text>
+                      </View>
                       <Text style={s.text}>{formatDuration(a.foregroundMs)}</Text>
                     </View>
                     <Bar value={maxApp > 0 ? a.foregroundMs / maxApp : 0} overflow={over} />

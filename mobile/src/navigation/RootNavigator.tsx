@@ -4,7 +4,7 @@ import { DarkTheme, NavigationContainer, createNavigationContainerRef, type Them
 import { createNativeStackNavigator, type NativeStackNavigationOptions } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSession } from '../state/session';
-import { startScreenTimeAutoSync } from '../state/screenTime';
+import { setBackgroundSyncEnabled, startScreenTimeAutoSync } from '../state/screenTime';
 import { colors } from '../theme';
 import { AppText, Button, Screen } from '../components/ui';
 import { ErrorState, LoadingState } from '../components/states';
@@ -96,6 +96,11 @@ function MainStack() {
   consent.current = me?.settings.trackingConsent;
   // mobile-features: foreground screen-time auto sync while logged in
   useEffect(() => startScreenTimeAutoSync(() => consent.current), []);
+  // background sync (Android WorkManager) only while tracking consent is on
+  const trackingConsent = !!me?.settings.trackingConsent;
+  useEffect(() => {
+    setBackgroundSyncEnabled(trackingConsent);
+  }, [trackingConsent]);
 
   return (
     <RootStack.Navigator screenOptions={stackOptions}>

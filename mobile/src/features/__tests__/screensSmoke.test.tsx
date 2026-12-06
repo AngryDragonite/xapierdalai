@@ -12,6 +12,7 @@ jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn() }));
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: jest.fn(), goBack: jest.fn(), canGoBack: () => true }),
   useRoute: () => ({ params: { groupId: 'g1', reportId: 'r1' } }),
+  useFocusEffect: () => undefined,
 }));
 jest.mock('../../api/client', () => ({
   api: { get: jest.fn(), post: jest.fn(), put: jest.fn(), patch: jest.fn(), del: jest.fn() },

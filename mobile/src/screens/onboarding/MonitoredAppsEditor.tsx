@@ -8,6 +8,7 @@ import { AppText, Button, Field } from '../../components/ui';
 import { ErrorState } from '../../components/states';
 import { colors, radii, spacing } from '../../theme';
 import { Icon } from '../../components/Icon';
+import { AppIcon } from '../../components/AppIcon';
 
 /** Pick monitored apps (spec §10): launchable apps + suggested list; per app "counts as distraction". */
 export function MonitoredAppsEditor({ onSaved, saveLabel = 'Zapisz' }: { onSaved: (apps: MonitoredAppDto[]) => void; saveLabel?: string }) {
@@ -79,7 +80,8 @@ export function MonitoredAppsEditor({ onSaved, saveLabel = 'Zapisz' }: { onSaved
           <View key={a.packageName} style={{ backgroundColor: colors.surface, borderRadius: radii.md, padding: spacing.md, marginBottom: spacing.sm, borderWidth: 1, borderColor: sel ? colors.primary : colors.border }}>
             <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!sel }} accessibilityLabel={`Monitoruj ${a.label}`} onPress={() => toggle(a)} style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Icon name={sel ? 'checkOn' : 'checkOff'} size={24} color={sel ? colors.primary : colors.textDim} style={{ marginRight: spacing.md }} />
-              <View style={{ flex: 1 }}>
+              <AppIcon packageName={a.packageName} label={a.label} size={36} />
+              <View style={{ flex: 1, marginLeft: spacing.md }}>
                 <AppText variant="bodyBold">{a.label}</AppText>
               </View>
             </Pressable>

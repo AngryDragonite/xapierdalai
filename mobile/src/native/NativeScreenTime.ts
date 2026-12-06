@@ -34,6 +34,11 @@ export interface Spec extends TurboModule {
   isUsageAccessGranted(): Promise<boolean>;
   openUsageAccessSettings(): Promise<void>;
   listLaunchableApps(): Promise<{ packageName: string; label: string }[]>;
+  /** base64 PNG of the launcher icon (no data: prefix), null if not installed */
+  getAppIcon(packageName: string, sizePx: number): Promise<string | null>;
+  /** periodic WorkManager job running the "ScreenTimeBackgroundSync" headless task (KEEP if already scheduled with this interval) */
+  scheduleBackgroundSync(intervalMinutes: number): Promise<void>;
+  cancelBackgroundSync(): Promise<void>;
   getDailyUsage(
     dateMillis: number,
     packages: string[],

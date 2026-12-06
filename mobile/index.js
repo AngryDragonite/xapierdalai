@@ -16,4 +16,7 @@ try {
   // Firebase not configured – push disabled.
 }
 
+// Android WorkManager (ScreenTimeSyncWorker) runs screen-time sync in the background through this task.
+AppRegistry.registerHeadlessTask('ScreenTimeBackgroundSync', () => require('./src/native/screenTime').runBackgroundSync);
+
 AppRegistry.registerComponent(appName, () => App);
