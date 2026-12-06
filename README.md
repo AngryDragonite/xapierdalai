@@ -1,0 +1,39 @@
+# XapierdalAI – MVP 1.0
+
+> Twoje wymówki. Nasz materiał komediowy.
+
+| Katalog | Zawartość |
+|---|---|
+| `shared/` | wspólne typy DTO (źródło; kopiowane przez `npm run sync:shared`) |
+| `backend/` | NestJS 11 + Prisma 6 + PostgreSQL, prefiks `/api` |
+| `mobile/` | React Native 0.88 (Android), natywny moduł `ScreenTime` w Kotlinie |
+| `docs/` | `SPEC.md`, `API.md`, `AGENTS.md`, notatki obszarów (`notes/`), prośby (`requests/`) |
+| `TODO.md` | wszystkie nierozstrzygnięte decyzje i tymczasowe wartości |
+
+Wymagany Node ≥ 20.19 (np. `nvm use 20.20`).
+
+## Backend
+```bash
+cd backend
+docker compose up -d          # PostgreSQL
+cp .env.example .env          # uzupełnij JWT_SECRET, klucze AI, Firebase
+npm run sync:shared
+npx prisma migrate dev --name init
+npm run start:dev             # http://localhost:3000/api
+npx jest                      # testy jednostkowe
+```
+Bez kluczy AI aplikacja działa na lokalnych tekstach awaryjnych; bez Firebase powiadomienia są logowane.
+
+## Mobile (Android)
+```bash
+cd mobile
+npm run sync:shared
+npx react-native start
+npx react-native run-android  # emulator łączy się z backendem przez 10.0.2.2:3000
+npx jest && npx tsc --noEmit
+```
+Na komputerze z małą ilością RAM (np. 8 GB) buduj jedną architekturę i z limitem pamięci – pełny build 4 ABI potrafi zawiesić system:
+```bash
+cd android && ./gradlew assembleDebug --max-workers=2 -PreactNativeArchitectures=x86_64 "-Dorg.gradle.jvmargs=-Xmx1536m"
+```
+Push wymaga `android/app/google-services.json` (TODO). Statystyki użycia wymagają ręcznego przyznania „Dostęp do danych o użyciu” (opcjonalne).

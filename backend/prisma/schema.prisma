@@ -1,0 +1,553 @@
+// XapierdalAI – data model (MVP 1.0). Owned by the integrator: subagents request changes
+// in backend/prisma/SCHEMA_REQUESTS.md instead of editing this file.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Personality {
+  GRANDMA
+  TRAINER
+  GENERAL
+}
+
+enum RoastMode {
+  FIXED
+  DYNAMIC
+  RANDOM
+  CHAOS
+}
+
+enum Visibility {
+  PRIVATE
+  PERCENT_ONLY
+  FULL
+}
+
+enum ScreenTimeVisibility {
+  PRIVATE
+  TOTALS_ONLY
+  PER_APP
+}
+
+enum GoalType {
+  ONE_TIME
+  RECURRING
+  QUANTITATIVE
+  TIME_BASED
+  SCREEN_TIME_LIMIT
+}
+
+enum GoalStatus {
+  ACTIVE
+  COMPLETED
+  SUSPENDED
+  ARCHIVED
+}
+
+enum Period {
+  DAY
+  WEEK
+  MONTH
+}
+
+enum ProgressEntryKind {
+  CHECKPOINT_DONE
+  CHECKPOINT_UNDONE
+  VALUE_ADDED
+  GOAL_COMPLETED
+  GOAL_UNCOMPLETED
+  AUTO_SCREEN_TIME
+}
+
+// ───────────────────────── Users
+
+model User {
+  id                  String    @id @default(uuid())
+  email               String    @unique
+  passwordHash        String
+  username            String    @unique
+  avatar              String?
+  /// TODO(spec §4/§21): age policy undecided – stored for later gating of strong roasts
+  birthYear           Int?
+  onboardingCompleted Boolean   @default(false)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  /// soft-delete marker while async purge runs (spec §21 account deletion)
+  deletedAt           DateTime?
+
+  settings       UserSettings?
+  stats          UserStats?
+  refreshTokens  RefreshToken[]
+  deviceTokens   DeviceToken[]
+  goals          Goal[]
+  progress       ProgressEntry[]
+  restDays       RestDay[]
+  xpLedger       XpLedgerEntry[]
+  streaks        Streak[]
+  achievements   UserAchievement[]
+  screenTime     ScreenTimeDaily[]
+  screenTimeSync ScreenTimeSync[]
+  monitoredApps  MonitoredApp[]
+  aiMessages     AiMessage[]
+  anomalies      AnomalyFlag[]
+  idempotency    IdempotencyRecord[]
+}
+
+model UserSettings {
+  userId                  String               @id
+  user                    User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  personality             Personality          @default(TRAINER) // TODO(spec §4): provisional default
+  roastLevel              Int                  @default(2) // 1..5, user's MAX accepted level. TODO(spec §8): provisional
+  roastMode               RoastMode            @default(FIXED)
+  notificationsEnabled    Boolean              @default(true)
+  dailyNotificationBudget Int                  @default(5)
+  notificationWindowStart Int                  @default(540) // minutes from local midnight
+  notificationWindowEnd   Int                  @default(1260)
+  quietHours              Json                 @default("[]") // [{startMinute,endMinute}]
+  fakeAntiCheatEnabled    Boolean              @default(true)
+  tauntsEnabled           Boolean              @default(true)
+  groupRoastOptIn         Boolean              @default(true)
+  trackingConsent         Boolean              @default(false)
+  trackingConsentAt       DateTime?
+  screenTimeVisibility    ScreenTimeVisibility @default(TOTALS_ONLY)
+  timezone                String               @default("Europe/Warsaw")
+  updatedAt               DateTime             @updatedAt
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model DeviceToken {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  platform  String   @default("android")
+  updatedAt DateTime @updatedAt
+}
+
+/// Generic idempotency store for mutating endpoints (spec §19.2, §23).
+model IdempotencyRecord {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key       String
+  scope     String
+  response  Json
+  createdAt DateTime @default(now())
+
+  @@id([userId, key])
+}
+
+// ───────────────────────── Goals
+
+model Goal {
+  id              String      @id @default(uuid())
+  userId          String
+  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title           String
+  description     String?
+  type            GoalType
+  status          GoalStatus  @default(ACTIVE)
+  visibility      Visibility  @default(PERCENT_ONLY)
+  targetValue     Float?
+  unit            String?
+  deadline        DateTime?
+  recurrencePeriod Period?
+  timesPerPeriod  Int?
+  restWeekdays    Int[]       @default([])
+  limitedPackages String[]    @default([])
+  version         Int         @default(1)
+  completedAt     DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  /// soft delete – ranking/history data must survive (spec §19.1)
+  deletedAt       DateTime?
+
+  checkpoints Checkpoint[]
+  cycles      GoalCycle[]
+  versions    GoalVersion[]
+  progress    ProgressEntry[]
+  streaks     Streak[]
+
+  @@index([userId, status])
+}
+
+/// Snapshot of a goal's plan valid from a moment – rankings use the version valid in the period.
+model GoalVersion {
+  id        String   @id @default(uuid())
+  goalId    String
+  goal      Goal     @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  version   Int
+  snapshot  Json
+  validFrom DateTime @default(now())
+
+  @@unique([goalId, version])
+}
+
+model Checkpoint {
+  id          String    @id @default(uuid())
+  goalId      String
+  goal        Goal      @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  title       String
+  order       Int
+  /// TODO(spec §6): weighting undecided – equal weights for now
+  weight      Float     @default(1)
+  completedAt DateTime?
+  /// once XP was granted for this checkpoint it is never granted again (spec §19.1)
+  xpGranted   Boolean   @default(false)
+  deletedAt   DateTime?
+}
+
+/// One accounting period of a RECURRING / TIME_BASED / QUANTITATIVE(periodic) / SCREEN_TIME_LIMIT goal.
+model GoalCycle {
+  id          String   @id @default(uuid())
+  goalId      String
+  goal        Goal     @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  periodStart DateTime @db.Date
+  periodEnd   DateTime @db.Date
+  target      Float
+  achieved    Float    @default(0)
+  completed   Boolean  @default(false)
+  /// screen-time limit cycles: data incomplete → cannot be judged
+  dataComplete Boolean @default(true)
+
+  progress ProgressEntry[]
+
+  @@unique([goalId, periodStart])
+}
+
+/// Append-only history of every progress change (spec §19.1). Undo = new entry + revertedAt on original.
+model ProgressEntry {
+  id              String            @id @default(uuid())
+  userId          String
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goalId          String
+  goal            Goal              @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  cycleId         String?
+  cycle           GoalCycle?        @relation(fields: [cycleId], references: [id])
+  checkpointId    String?
+  kind            ProgressEntryKind
+  value           Float?
+  clientOpId      String
+  clientTimestamp DateTime?
+  occurredAt      DateTime          @default(now())
+  revertedAt      DateTime?
+
+  @@unique([userId, clientOpId])
+  @@index([goalId, occurredAt])
+}
+
+model RestDay {
+  id     String   @id @default(uuid())
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date   DateTime @db.Date
+  /// null = whole day off for all goals
+  goalId String?
+
+  @@unique([userId, date, goalId])
+}
+
+// ───────────────────────── Gamification
+
+model UserStats {
+  userId                  String    @id
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  xp                      Int       @default(0)
+  level                   Int       @default(1)
+  legendaryPraiseAt       DateTime?
+  legendaryPraisePersonality Personality?
+  legendaryPraiseMessage  String?
+  updatedAt               DateTime  @updatedAt
+}
+
+/// XP is computed ONLY by backend. dedupeKey makes every award idempotent (spec §19.2).
+model XpLedgerEntry {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount     Int
+  reason     String
+  sourceType String
+  sourceId   String
+  dedupeKey  String   @unique
+  /// user-local date, for daily cap
+  dayKey     String
+  createdAt  DateTime @default(now())
+
+  @@index([userId, dayKey])
+}
+
+/// goalId null = global productivity streak
+model Streak {
+  id                String   @id @default(uuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goalId            String?
+  goal              Goal?    @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  current           Int      @default(0)
+  longest           Int      @default(0)
+  /// last period key counted, e.g. 2026-12-04 or 2026-W49
+  lastPeriodKey     String?
+  history           Json     @default("[]") // [{start,end,length}]
+  updatedAt         DateTime @updatedAt
+
+  @@unique([userId, goalId])
+}
+
+model UserAchievement {
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code       String
+  unlockedAt DateTime @default(now())
+
+  @@id([userId, code])
+}
+
+model AnomalyFlag {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  details   Json
+  createdAt DateTime @default(now())
+}
+
+// ───────────────────────── Screen time
+
+model MonitoredApp {
+  userId              String
+  user                User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  packageName         String
+  label               String
+  countsAsDistraction Boolean @default(true)
+  dailyLimitMinutes   Int?
+
+  @@id([userId, packageName])
+}
+
+model ScreenTimeDaily {
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deviceId         String
+  date             DateTime @db.Date
+  packageName      String
+  foregroundMs     Int
+  launches         Int?
+  longestSessionMs Int      @default(0)
+  nightMs          Int      @default(0)
+  hourlyMs         Int[]    @default([])
+  updatedAt        DateTime @updatedAt
+
+  @@id([userId, deviceId, date, packageName])
+}
+
+/// Per device per day: whether we have data at all. Distinguishes "0 minutes" from "no data" (spec §19.3).
+model ScreenTimeSync {
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deviceId          String
+  date              DateTime @db.Date
+  permissionGranted Boolean
+  complete          Boolean
+  lastSyncAt        DateTime @default(now())
+  clockSkewMs       Int      @default(0)
+
+  @@id([userId, deviceId, date])
+}
+
+// ───────────────────────── AI
+
+model AiMessage {
+  id           String    @id @default(uuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind         String // AiMessageKind
+  trigger      String?
+  personality  Personality
+  roastLevel   Int
+  content      String
+  model        String?
+  isFallback   Boolean   @default(false)
+  /// planned send time for NOTIFICATION; null = immediate/in-app
+  scheduledFor DateTime?
+  sentAt       DateTime?
+  /// local date the message counts against in the daily budget
+  budgetDayKey String?
+  promptTokens Int?
+  outputTokens Int?
+  createdAt    DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([scheduledFor, sentAt])
+  @@index([userId, budgetDayKey, kind])
+}
+
+// ───────────────────────── Social
+
+model Friendship {
+  requesterId String
+  addresseeId String
+  accepted    Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  acceptedAt  DateTime?
+
+  @@id([requesterId, addresseeId])
+  @@index([addresseeId])
+}
+
+model Block {
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  @@id([blockerId, blockedId])
+}
+
+model Group {
+  id         String   @id @default(uuid())
+  name       String
+  inviteCode String   @unique
+  ownerId    String
+  /// TODO(spec §16): group timezone rules – defaults to owner's tz
+  timezone   String   @default("Europe/Warsaw")
+  createdAt  DateTime @default(now())
+
+  members GroupMember[]
+  reports WeeklyReport[]
+}
+
+model GroupMember {
+  groupId    String
+  group      Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId     String
+  role       String    @default("MEMBER") // OWNER | MEMBER
+  joinedAt   DateTime  @default(now())
+  leftAt     DateTime?
+  muted      Boolean   @default(false)
+
+  @@id([groupId, userId])
+  @@index([userId])
+}
+
+model ActivityEvent {
+  id        String   @id @default(uuid())
+  actorId   String
+  type      String // ActivityType
+  /// raw payload; goal visibility captured at event time
+  payload   Json
+  goalId    String?
+  visibility Visibility @default(PERCENT_ONLY)
+  createdAt DateTime @default(now())
+
+  reactions Reaction[]
+
+  @@index([actorId, createdAt])
+}
+
+model Reaction {
+  eventId   String
+  event     ActivityEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId    String
+  type      String // ReactionType
+  createdAt DateTime      @default(now())
+
+  @@id([eventId, userId, type])
+}
+
+model Taunt {
+  id          String    @id @default(uuid())
+  fromId      String
+  toId        String
+  groupId     String?
+  eventId     String?
+  templateKey String?
+  text        String
+  aiGenerated Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  readAt      DateTime?
+
+  @@index([toId, createdAt])
+  @@index([fromId, createdAt])
+}
+
+model RankingSnapshot {
+  groupId     String
+  type        String
+  periodStart DateTime @db.Date
+  entries     Json
+  computedAt  DateTime @default(now())
+
+  @@id([groupId, type, periodStart])
+}
+
+// ───────────────────────── Weekly reports & titles
+
+model WeeklyReport {
+  id          String    @id @default(uuid())
+  groupId     String?
+  group       Group?    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  /// TODO(spec §17): individual reports for users without groups – reserved
+  userId      String?
+  periodStart DateTime  @db.Date
+  periodEnd   DateTime  @db.Date
+  status      String    @default("PENDING") // PENDING | GENERATING | PUBLISHED | FAILED
+  /// {intro, sections:[{userId,heading,body}], summary}
+  content     Json?
+  /// stats fed to AI – kept for validation & audit
+  inputStats  Json?
+  model       String?
+  attempts    Int       @default(0)
+  lockedUntil DateTime?
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  reactions ReportReaction[]
+
+  @@unique([groupId, periodStart])
+}
+
+model ReportReaction {
+  reportId  String
+  report    WeeklyReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  userId    String
+  emoji     String
+  createdAt DateTime     @default(now())
+
+  @@id([reportId, userId, emoji])
+}
+
+model WeeklyTitle {
+  userId      String
+  groupId     String
+  periodStart DateTime @db.Date
+  code        String
+  createdAt   DateTime @default(now())
+
+  @@id([userId, groupId, periodStart, code])
+}
+
+// ───────────────────────── Moderation
+
+model ContentReport {
+  id         String   @id @default(uuid())
+  reporterId String
+  targetType String
+  targetId   String
+  reason     String
+  status     String   @default("OPEN")
+  createdAt  DateTime @default(now())
+}
