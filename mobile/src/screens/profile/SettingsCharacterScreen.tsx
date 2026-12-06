@@ -1,6 +1,7 @@
 import React from 'react';
 import { useSession } from '../../state/session';
-import { AppText, Screen, SectionTitle } from '../../components/ui';
+import { setCensorship, useCensorship } from '../../state/censorship';
+import { AppText, Screen, SectionTitle, SwitchRow } from '../../components/ui';
 import { PersonalityPicker, RoastLevelPicker } from '../../components/pickers';
 import { LoadingState } from '../../components/states';
 import { spacing } from '../../theme';
@@ -9,6 +10,7 @@ import { useSettingsPatch } from './useSettingsPatch';
 export default function SettingsCharacterScreen() {
   const { me } = useSession();
   const { patch } = useSettingsPatch();
+  const censorship = useCensorship();
   if (!me) return <Screen><LoadingState /></Screen>;
   return (
     <Screen edges={[]}>
@@ -23,6 +25,13 @@ export default function SettingsCharacterScreen() {
       <AppText variant="caption" dim style={{ marginTop: spacing.sm }}>
         Legendarną pochwałę zdobywa się raz na konto – zmiana postaci nie pozwala zdobyć jej ponownie.
       </AppText>
+      <SectionTitle>Cenzura</SectionTitle>
+      <SwitchRow
+        label="Tryb z cenzurą"
+        description="Roast zostaje tak samo ostry, tylko przekleństwa dostają gwiazdkę: k*rwa zamiast pełnej wersji. Działa na tym telefonie."
+        value={censorship}
+        onValueChange={setCensorship}
+      />
     </Screen>
   );
 }

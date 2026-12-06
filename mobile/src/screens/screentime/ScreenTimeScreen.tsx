@@ -3,7 +3,8 @@
  * Default export imported by mobile-core navigation.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { AppState, RefreshControl, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { AppState, RefreshControl, ScrollView, Switch, TextInput, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { api } from '../../api/client';
 import { useSession } from '../../state/session';
 import type { MonitoredAppDto, ScreenTimeSummaryDto } from '../../shared';
@@ -196,7 +197,6 @@ export default function ScreenTimeScreen() {
             <Card>
               <Text style={s.h3}>{copy.screenTime.aiComment}</Text>
               <Text style={s.text}>{data.aiComment.content}</Text>
-              {data.aiComment.isFallback ? <Text style={s.dim}>{copy.screenTime.aiFallback}</Text> : null}
               <Btn
                 title={copy.common.report}
                 kind="ghost"

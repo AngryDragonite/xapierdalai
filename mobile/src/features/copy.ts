@@ -33,7 +33,7 @@ export const copy = {
     ranges: { DAY: 'Dzień', WEEK: 'Tydzień', MONTH: 'Miesiąc' } as Record<'DAY' | 'WEEK' | 'MONTH', string>,
     total: 'Łącznie',
     previous: 'Poprzedni okres',
-    noPrevious: 'Brak danych z poprzedniego okresu do porównania.',
+    noPrevious: 'Z poprzedniego okresu nic nie mam. Brak danych – czy może brak chęci do roboty?',
     better: (pct: number) => `${pct}% mniej niż poprzednio. Podejrzane, ale niech będzie.`,
     worse: (pct: number) => `${pct}% więcej niż poprzednio. Kciuk na siłowni, mózg na urlopie.`,
     same: 'Tyle samo co poprzednio. Stabilność godna lepszej sprawy.',
@@ -56,7 +56,6 @@ export const copy = {
     syncNoConsent: 'Tracking wyłączony w ustawieniach prywatności – nic nie wysyłam.',
     syncUnsupported: 'Screen time działa na razie tylko na Androidzie.',
     aiComment: 'Komentarz AI',
-    aiFallback: 'Tekst zastępczy – to nie jest analiza Twoich danych.',
     permissionTitle: 'Brak dostępu do statystyk użycia',
     permissionBody:
       'Bez tego nie wiem, ile scrollujesz. Android wymaga ręcznego włączenia „Dostęp do danych o użyciu” dla XapierdalAI. Czytam tylko czasy użycia aplikacji – nigdy treści ani wiadomości.',

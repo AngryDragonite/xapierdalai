@@ -9,9 +9,9 @@ import {
   Animated,
   Pressable,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { Text } from '../components/Text';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { copy, describeError } from './copy';
 import type { BadgeTone } from './completeness';

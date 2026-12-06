@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Modal, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Modal, StyleSheet, View } from 'react-native';
+import { Text } from '../Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AchievementDto, LegendaryPraiseDto, ProgressResultDto } from '../../shared';
 import { api } from '../../api/client';

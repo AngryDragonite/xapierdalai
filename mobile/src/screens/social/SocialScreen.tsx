@@ -4,7 +4,8 @@
  * (used by push routing: TAUNT → taunts).
  */
 import React, { useEffect, useState } from 'react';
-import { Alert, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, RefreshControl, ScrollView, TextInput, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NavigationProp, RouteProp } from '@react-navigation/native';
 import Share from 'react-native-share';
@@ -340,6 +341,14 @@ function FeedSection({ onTaunt }: { onTaunt: (t: TauntTarget) => void }) {
             <View style={[s.row, { flexWrap: 'wrap' }]}>
               {REACTIONS.map(t => {
                 const r = ev.reactions.find(x => x.type === t);
+                // own activity: reactions are read-only (counts only), you can't respect or LOL yourself
+                if (isMe) {
+                  return r?.count ? (
+                    <Text key={t} style={s.dim}>
+                      {`${copy.social.reactions[t]} ${r.count}`}
+                    </Text>
+                  ) : null;
+                }
                 return (
                   <Btn
                     key={t}

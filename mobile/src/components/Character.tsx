@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from './Text';
 import type { CharacterMood, Personality } from '../shared';
 import { CHARACTER_EMOJI, MOOD_EMOJI, colors, personalityColors } from '../theme';
 import { PERSONALITY_INFO } from '../copy';

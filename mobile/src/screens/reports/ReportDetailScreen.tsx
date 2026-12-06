@@ -3,7 +3,8 @@
  * Share: only the caller's own fragment (GET /reports/:id/my-fragment) is rendered off-screen and captured.
  */
 import React, { useRef, useState } from 'react';
-import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import { captureRef } from 'react-native-view-shot';

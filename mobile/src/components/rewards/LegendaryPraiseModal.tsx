@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Modal, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Modal, StyleSheet, View } from 'react-native';
+import { Text } from '../Text';
 import { captureRef } from 'react-native-view-shot';
 import Share from 'react-native-share';
 import type { LegendaryPraiseDto } from '../../shared';

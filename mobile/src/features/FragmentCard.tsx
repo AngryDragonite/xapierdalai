@@ -3,7 +3,8 @@
  * Accepts ONLY FragmentCardData (own heading/body/title) – no report object, no other members.
  */
 import React, { forwardRef } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../components/Text';
 import { PROVISIONAL_SHARE_CARD } from './config';
 import { copy } from './copy';
 import type { FragmentCardData } from './shareFragment';

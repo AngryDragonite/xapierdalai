@@ -80,9 +80,6 @@ export function MonitoredAppsEditor({ onSaved, saveLabel = 'Zapisz' }: { onSaved
               <AppText style={{ fontSize: 20, marginRight: spacing.md }}>{sel ? '☑️' : '⬜'}</AppText>
               <View style={{ flex: 1 }}>
                 <AppText variant="bodyBold">{a.label}</AppText>
-                <AppText variant="caption" dim>
-                  {a.packageName}
-                </AppText>
               </View>
             </Pressable>
             {sel ? (

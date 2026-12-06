@@ -2,7 +2,8 @@
  * Weekly reports list (spec §5.5, §17). Optional route param `{ groupId }` preselects the group filter.
  */
 import React, { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NavigationProp, RouteProp } from '@react-navigation/native';
 import { api } from '../../api/client';

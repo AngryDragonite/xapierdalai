@@ -1,5 +1,6 @@
 import React, { useCallback, useState, useEffect } from 'react';
-import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { GoalDto, GoalStatus } from '../../shared';
 import { useApiQuery } from '../../api/useApiQuery';

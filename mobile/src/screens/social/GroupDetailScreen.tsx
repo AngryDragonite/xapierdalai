@@ -4,7 +4,8 @@
  * hidden details (INCOMPLETE_DATA / NOT_SHARED are shown as statuses, without numbers).
  */
 import React, { useState } from 'react';
-import { Alert, RefreshControl, ScrollView, Switch, Text, View } from 'react-native';
+import { Alert, RefreshControl, ScrollView, Switch, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NavigationProp, RouteProp } from '@react-navigation/native';
 import { api } from '../../api/client';

@@ -32,6 +32,7 @@ export default function DashboardScreen() {
   const progress = useProgressAction();
   const [restLine] = useState(() => t('restDay'));
   const [noComment] = useState(() => t('dashboardNoComment'));
+  const [noScreenTime] = useState(() => t('noScreenTimeData'));
 
   useFocusEffect(
     useCallback(() => {
@@ -94,11 +95,6 @@ export default function DashboardScreen() {
               <AppText variant="bodyBold" style={{ marginTop: spacing.xs }}>
                 {d.isRestDay ? restLine : d.lastComment?.content ?? noComment}
               </AppText>
-              {d.lastComment?.isFallback ? (
-                <AppText variant="caption" dim>
-                  (tekst ogólny – nie analiza Twoich danych)
-                </AppText>
-              ) : null}
             </View>
           </View>
           {d.lastComment && !d.lastComment.isFallback ? (
@@ -188,7 +184,7 @@ export default function DashboardScreen() {
                 </AppText>
               </>
             ) : (
-              <AppText dim>Brak danych screen time. Dostęp włączysz w ustawieniach (opcjonalnie).</AppText>
+              <AppText dim>{noScreenTime}</AppText>
             )}
             {d.exceededLimits.map(l => (
               <AppText key={l.packageName} style={{ color: colors.danger, marginTop: spacing.xs }}>
