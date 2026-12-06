@@ -5,7 +5,8 @@ import { useFocusEffect } from '@react-navigation/native';
 import type { GoalCycleDto, GoalDto, GoalStatus, ProgressEntryDto, ProgressEntryKind } from '../../shared';
 import { api, describeError } from '../../api/client';
 import { useApiQuery } from '../../api/useApiQuery';
-import { AppText, Button, Card, Field, ProgressBar, Screen, SectionTitle } from '../../components/ui';
+import { AppText, Button, Card, Field, IconLabel, ProgressBar, Screen, SectionTitle } from '../../components/ui';
+import { Icon } from '../../components/Icon';
 import { ErrorState, LoadingState, OfflineBanner } from '../../components/states';
 import { cachedTodayStats, useProgressAction } from '../../components/useProgressAction';
 import type { ProgressAction } from '../../state/progress';
@@ -123,7 +124,7 @@ export default function GoalDetailScreen({ route, navigation }: Props) {
             {`Bieżący cykl ${formatDate(goal.currentCycle.periodStart)} – ${formatDate(goal.currentCycle.periodEnd)}: ${goal.currentCycle.achieved}/${goal.currentCycle.target}${goal.currentCycle.completed ? ' ✓' : ''}`}
           </AppText>
         ) : null}
-        <AppText variant="caption" dim style={{ marginTop: spacing.xs }}>{`🔥 seria ${goal.streak.current} · rekord ${goal.streak.longest}`}</AppText>
+        <IconLabel icon="flame" variant="caption" dim size={14} style={{ marginTop: spacing.xs }}>{`seria ${goal.streak.current} · rekord ${goal.streak.longest}`}</IconLabel>
         {goal.type === 'SCREEN_TIME_LIMIT' ? (
           <AppText variant="caption" dim style={{ marginTop: spacing.xs }}>
             Postęp liczony automatycznie z danych screen time (tylko gdy dane są kompletne).
@@ -175,7 +176,7 @@ export default function GoalDetailScreen({ route, navigation }: Props) {
                   accessibilityLabel={cp.title}
                   onPress={() => act(done ? { kind: 'uncompleteCheckpoint', goalId, checkpointId: cp.id } : { kind: 'completeCheckpoint', goalId, checkpointId: cp.id })}
                   style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.sm }}>
-                  <AppText style={{ fontSize: 22, marginRight: spacing.md }}>{done ? '✅' : '⬜'}</AppText>
+                  <Icon name={done ? 'checkOn' : 'checkOff'} size={24} color={done ? colors.success : colors.textDim} style={{ marginRight: spacing.md }} />
                   <AppText style={{ flex: 1, textDecorationLine: done ? 'line-through' : 'none' }} dim={done}>
                     {cp.title}
                   </AppText>

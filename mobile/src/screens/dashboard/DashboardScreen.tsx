@@ -7,7 +7,8 @@ import { useCopy } from '../../copy/useCopy';
 import { PERSONALITY_INFO } from '../../copy';
 import { CharacterAvatar } from '../../components/Character';
 import { ReportContentButton } from '../../components/ReportContentButton';
-import { AppText, Card, ProgressBar, Screen, SectionTitle, msToHuman } from '../../components/ui';
+import { AppText, Card, IconLabel, ProgressBar, Screen, SectionTitle, msToHuman } from '../../components/ui';
+import { Icon } from '../../components/Icon';
 import { EmptyState, ErrorState, LoadingState, OfflineBanner } from '../../components/states';
 import { statsFromDashboard, useProgressAction } from '../../components/useProgressAction';
 import { CACHE_KEYS } from '../../state/storage';
@@ -79,7 +80,7 @@ export default function DashboardScreen() {
             onPress={() => navigation.navigate('ReportDetail', { reportId: d.newWeeklyReportId! })}
             style={{ backgroundColor: colors.accent, borderRadius: radii.md, padding: spacing.md, marginBottom: spacing.md }}>
             <AppText variant="bodyBold" style={{ color: colors.primaryText }}>
-              Cotygodniowy raport kompromitacji jest już dostępny. 💀 Zobacz →
+              Cotygodniowy raport kompromitacji jest już dostępny. Zobacz →
             </AppText>
           </Pressable>
         ) : null}
@@ -108,7 +109,7 @@ export default function DashboardScreen() {
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
             <AppText variant="h1">{`Poziom ${p.level}`}</AppText>
-            <AppText variant="bodyBold" style={{ color: colors.accent }}>{`🔥 ${p.globalStreak} dni`}</AppText>
+            <IconLabel icon="flame" variant="bodyBold" color={colors.accent} size={18}>{`${p.globalStreak} dni`}</IconLabel>
           </View>
           <AppText variant="caption" dim style={{ marginBottom: spacing.sm }}>
             {p.rank}
@@ -141,7 +142,7 @@ export default function DashboardScreen() {
                 onPress={() => toggleItem(item)}
                 onLongPress={() => navigation.navigate('GoalDetail', { goalId: item.goalId })}
                 style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.sm }}>
-                <AppText style={{ fontSize: 22, marginRight: spacing.md }}>{item.done ? '✅' : '⬜'}</AppText>
+                <Icon name={item.done ? 'checkOn' : 'checkOff'} size={24} color={item.done ? colors.success : colors.textDim} style={{ marginRight: spacing.md }} />
                 <AppText style={{ flex: 1, textDecorationLine: item.done ? 'line-through' : 'none' }} dim={item.done}>
                   {item.title}
                 </AppText>
@@ -187,9 +188,9 @@ export default function DashboardScreen() {
               <AppText dim>{noScreenTime}</AppText>
             )}
             {d.exceededLimits.map(l => (
-              <AppText key={l.packageName} style={{ color: colors.danger, marginTop: spacing.xs }}>
-                {`⚠️ ${l.label}: ${l.usedMinutes}/${l.limitMinutes} min`}
-              </AppText>
+              <IconLabel key={l.packageName} icon="warning" color={colors.danger} style={{ marginTop: spacing.xs }}>
+                {`${l.label}: ${l.usedMinutes}/${l.limitMinutes} min`}
+              </IconLabel>
             ))}
           </Card>
         </Pressable>

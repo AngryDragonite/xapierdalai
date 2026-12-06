@@ -5,6 +5,7 @@ import { PERSONALITY_INFO, ROAST_LEVEL_INFO } from '../copy';
 import { colors, personalityColors, radii, spacing } from '../theme';
 import { CharacterAvatar } from './Character';
 import { AppText, Button, Stepper, minutesToHHMM } from './ui';
+import { Icon } from './Icon';
 
 export function PersonalityPicker({ value, onChange }: { value: Personality; onChange: (p: Personality) => void }) {
   return (
@@ -77,7 +78,11 @@ export function RoastLevelPicker({ value, onChange }: { value: RoastLevel; onCha
                 {info.description}
               </AppText>
             </View>
-            <AppText>{'🔥'.repeat(l)}</AppText>
+            <View style={{ flexDirection: 'row' }}>
+              {Array.from({ length: l }, (_, i) => (
+                <Icon key={i} name="flame" size={16} color={l >= 4 ? colors.primary : colors.accent} />
+              ))}
+            </View>
           </Pressable>
         );
       })}

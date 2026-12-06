@@ -9,21 +9,22 @@ import { PROVISIONAL_USER_AVATARS, PROVISIONAL_XP_HISTORY_LIMIT } from '../../st
 import { PERSONALITY_INFO, ROAST_LEVEL_INFO } from '../../copy';
 import { UserAvatar } from '../../components/Character';
 import { EmojiPicker } from '../../components/pickers';
-import { AppText, Button, Card, Field, ProgressBar, Screen, SectionTitle } from '../../components/ui';
+import { AppText, Button, Card, Field, IconLabel, ProgressBar, Screen, SectionTitle } from '../../components/ui';
 import { ErrorState, LoadingState, OfflineBanner } from '../../components/states';
 import { LegendaryPraiseModal } from '../../components/rewards/LegendaryPraiseModal';
 import type { RootStackParamList } from '../../navigation/types';
-import { colors, spacing } from '../../theme';
+import { colors, radii, spacing } from '../../theme';
+import { Icon, type IconName } from '../../components/Icon';
 
 type Streaks = { global: { current: number; longest: number; history: unknown }; goals: { goalId: string; current: number; longest: number }[] };
 type XpRow = { amount: number; reason: string; createdAt: string };
 
-const SETTINGS: { route: keyof RootStackParamList; label: string }[] = [
-  { route: 'SettingsCharacter', label: '🎭 Postać i poziom roastu' },
-  { route: 'SettingsNotifications', label: '🔔 Powiadomienia' },
-  { route: 'SettingsPrivacy', label: '🔒 Prywatność, tracking i zabawy' },
-  { route: 'MonitoredAppsSettings', label: '📱 Monitorowane aplikacje' },
-  { route: 'SettingsAccount', label: '👤 Konto i usuwanie danych' },
+const SETTINGS: { route: keyof RootStackParamList; label: string; icon: IconName }[] = [
+  { route: 'SettingsCharacter', label: 'Postać i poziom roastu', icon: 'mask' },
+  { route: 'SettingsNotifications', label: 'Powiadomienia', icon: 'bell' },
+  { route: 'SettingsPrivacy', label: 'Prywatność, tracking i zabawy', icon: 'lock' },
+  { route: 'MonitoredAppsSettings', label: 'Monitorowane aplikacje', icon: 'phone' },
+  { route: 'SettingsAccount', label: 'Konto i usuwanie danych', icon: 'user' },
 ];
 
 export default function ProfileScreen() {
@@ -123,9 +124,9 @@ export default function ProfileScreen() {
       {unlocked && (
         <Pressable accessibilityRole="button" onPress={() => legendary && setShowLegendary(true)}>
           <Card accent={colors.legendary}>
-            <AppText variant="bodyBold" style={{ color: colors.legendary }}>
-              🏅 Legendarna pochwała zdobyta
-            </AppText>
+            <IconLabel icon="medal" variant="bodyBold" color={colors.legendary} size={18}>
+              Legendarna pochwała zdobyta
+            </IconLabel>
             {legendary ? (
               <AppText dim numberOfLines={2}>
                 {legendary.message}
@@ -140,7 +141,7 @@ export default function ProfileScreen() {
       <SectionTitle>Serie</SectionTitle>
       {streaks.data ? (
         <Card>
-          <AppText variant="bodyBold">{`🔥 Globalna: ${streaks.data.global.current} dni`}</AppText>
+          <IconLabel icon="flame" variant="bodyBold" color={colors.accent} size={18}>{`Globalna: ${streaks.data.global.current} dni`}</IconLabel>
           <AppText dim>{`Rekord: ${streaks.data.global.longest} dni`}</AppText>
           {streaks.data.goals.length > 0 ? (
             <AppText variant="caption" dim style={{ marginTop: spacing.xs }}>
@@ -160,7 +161,7 @@ export default function ProfileScreen() {
           {unlockedAch.length === 0 ? <AppText dim>Jeszcze nic. Ale kto by się spodziewał.</AppText> : null}
           {unlockedAch.map(a => (
             <View key={a.code} style={{ paddingVertical: spacing.xs }}>
-              <AppText variant="bodyBold">{`🏆 ${a.title}`}</AppText>
+              <IconLabel icon="trophy" variant="bodyBold" color={colors.accent} size={18}>{a.title}</IconLabel>
               <AppText variant="caption" dim>
                 {`${a.description} · ${new Date(a.unlockedAt!).toLocaleDateString('pl-PL')}`}
               </AppText>
@@ -202,7 +203,29 @@ export default function ProfileScreen() {
 
       <SectionTitle>Ustawienia</SectionTitle>
       {SETTINGS.map(s => (
-        <Button key={s.route} title={s.label} variant="secondary" onPress={() => navigation.navigate(s.route as never)} style={{ alignItems: 'flex-start' }} />
+        <Pressable
+          key={s.route}
+          accessibilityRole="button"
+          accessibilityLabel={s.label}
+          onPress={() => navigation.navigate(s.route as never)}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.md,
+            backgroundColor: colors.surface,
+            borderWidth: 1,
+            borderColor: colors.border,
+            borderRadius: radii.md,
+            padding: spacing.md,
+            marginBottom: spacing.sm,
+            opacity: pressed ? 0.85 : 1,
+          })}>
+          <Icon name={s.icon} size={22} color={colors.primary} />
+          <AppText variant="bodyBold" style={{ flex: 1 }}>
+            {s.label}
+          </AppText>
+          <Icon name="chevronRight" size={18} color={colors.textDim} />
+        </Pressable>
       ))}
     </Screen>
   );

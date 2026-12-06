@@ -3,7 +3,8 @@ import { View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { AuthStackParamList } from '../../navigation/types';
 import { AppText, Button, Screen } from '../../components/ui';
-import { CHARACTER_EMOJI, colors, spacing } from '../../theme';
+import { colors, personalityColors, spacing } from '../../theme';
+import { CHARACTER_ICON, Icon } from '../../components/Icon';
 import { ONBOARDING_TOTAL_STEPS } from './OnboardingLayout';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Intro'>;
@@ -13,9 +14,11 @@ export default function IntroScreen({ navigation }: Props) {
   return (
     <Screen edges={['top', 'bottom']} contentStyle={{ flexGrow: 1, justifyContent: 'center' }}>
       <AppText variant="caption" dim>{`1/${ONBOARDING_TOTAL_STEPS}`}</AppText>
-      <AppText style={{ fontSize: 56, marginVertical: spacing.lg }}>
-        {CHARACTER_EMOJI.GRANDMA} {CHARACTER_EMOJI.TRAINER} {CHARACTER_EMOJI.GENERAL}
-      </AppText>
+      <View style={{ flexDirection: 'row', gap: spacing.lg, marginVertical: spacing.lg }}>
+        {(['GRANDMA', 'TRAINER', 'GENERAL'] as const).map(p => (
+          <Icon key={p} name={CHARACTER_ICON[p]} size={64} color={personalityColors[p]} strokeWidth={1.6} />
+        ))}
+      </View>
       <AppText variant="display" style={{ color: colors.primary }}>
         XapierdalAI
       </AppText>

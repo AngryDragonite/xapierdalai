@@ -8,6 +8,7 @@ import { Text } from '../components/Text';
 import { PROVISIONAL_SHARE_CARD } from './config';
 import { copy } from './copy';
 import type { FragmentCardData } from './shareFragment';
+import { Icon } from '../components/Icon';
 
 const C = PROVISIONAL_SHARE_CARD;
 
@@ -22,7 +23,10 @@ const FragmentCard = forwardRef<React.ComponentRef<typeof View>, { data: Fragmen
       {data.periodLabel ? <Text style={{ color: '#a9a4c2', fontSize: 12 }}>{data.periodLabel}</Text> : null}
       {data.title ? (
         <View style={{ alignSelf: 'flex-start', borderRadius: 999, borderWidth: 1, borderColor: C.accent, paddingHorizontal: 10, paddingVertical: 3 }}>
-          <Text style={{ color: C.accent, fontWeight: '800' }}>🏆 {data.title}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Icon name="trophy" size={14} color={C.accent} />
+            <Text style={{ color: C.accent, fontWeight: '800' }}>{data.title}</Text>
+          </View>
         </View>
       ) : null}
       <Text style={{ color: '#fff', fontSize: 20, fontWeight: '800' }}>{data.heading}</Text>

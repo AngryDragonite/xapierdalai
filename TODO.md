@@ -14,6 +14,15 @@ Zgodnie ze spec §3: wszystkie poniższe reguły mają **tymczasowe, jawnie ozna
    - puste stany pisać w klimacie apki, np. „Brak danych – czy może brak chęci do roboty?” (np. `DashboardScreen.tsx` „Brak danych screen time…”, legenda wykresu w `ScreenTimeScreen.tsx`); dalej nigdy nie wymyślać liczb (fallbacki w `backend/src/ai/fallbacks.ts` już tego pilnują).
 5. **Regulamin i polityka prywatności** – treść (dane screen time, AI, znajomi/grupy, zgłaszanie, usuwanie konta, retencja, wiek), hosting pod publicznym URL, linki w rejestracji (akceptacja) i w `SettingsAccountScreen.tsx` (teraz „wkrótce”). Wymagane przez Google Play (Usage Access + dane użytkownika + treści od użytkowników/AI).
 6. **Tryb „z cenzurą”** – przełącznik w ustawieniach: przekleństwa częściowo wygwiazdkowane (np. „k*rwa”, „p*erdolić”), niezależnie od poziomu roastu. Maskowanie w aplikacji na podstawie list z `backend/src/ai/validation/word-lists.ts` (przenieść do `shared/`), dla wszystkich tekstów AI, fallbacków, zaczepek i raportów.
+7. **Własne popupy zamiast systemowych `Alert.alert`** – jeden komponent modala w stylu apki (ciemny motyw, ikony z `components/Icon.tsx`, przyciski z `ui.tsx`, opcjonalnie komentarz postaci), wywoływany przez prosty hook/API (np. `confirm()`, `notify()`, `choose()` z listą opcji). Dodatkowy plus: systemowe popupy omijają tryb z cenzurą, własne nie. Do podmiany wszystkie miejsca:
+   - zgłaszanie treści: `components/ReportContentButton.tsx` (wybór powodu, „Zgłoszone”, błąd), `features/moderation.ts` (zgłoszenie, nagłówki);
+   - błędy zapisu: `components/useProgressAction.ts`, `screens/profile/useSettingsPatch.ts`, `GoalDetailScreen.tsx` (zapis, dzień odpoczynku);
+   - potwierdzenia: archiwizacja / usunięcie celu (`GoalDetailScreen.tsx`), usunięcie konta – dwustopniowe (`SettingsAccountScreen.tsx`), wyłączenie trackingu (`SettingsPrivacyScreen.tsx`), opuszczenie grupy (`GroupDetailScreen.tsx`), usuwanie/blokowanie znajomego (`SocialScreen.tsx`).
+8. **Panel admina (aplikacja webowa)** – nowy folder `admin/` w tym repo (np. React + Vite), korzysta z tego samego backendu i typów z `shared/`.
+   - **Użytkownicy:** wyszukiwanie, podgląd profilu, reset hasła, ręczne dodanie użytkownika, blokada / usunięcie konta.
+   - **Cele:** podgląd i edycja celów, postępów i checkpointów wybranego użytkownika.
+   - **Moderacja:** kolejka zgłoszonych treści (teksty AI, zaczepki, raporty, nazwy grup) z podglądem kontekstu; akcje: odrzuć zgłoszenie, ukryj/usuń treść, ostrzeż/zablokuj użytkownika. Dziś zgłoszenia tylko się zapisują (`backend/src/social/moderation.service.ts`), nikt ich nie przegląda – a Google Play wymaga realnej moderacji.
+   - **Backend:** moduł `admin` w obecnym NestJS pod `/api/admin/*`; rola konta (`USER` / `ADMIN` – dziś w bazie nie ma ról użytkownika), osobny guard, krótsze sesje adminów (najlepiej 2FA), dziennik audytu (kto, co, komu, kiedy) dla każdej akcji admina.
 
 ## Najważniejsze decyzje biznesowe do podjęcia
 - §2 Modele AI: potwierdzić dostępność, identyfikatory, ceny i jakość (`AI_MODEL_SHORT`, `AI_MODEL_REPORT` w `backend/.env`).

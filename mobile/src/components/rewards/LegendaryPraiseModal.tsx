@@ -5,7 +5,8 @@ import { captureRef } from 'react-native-view-shot';
 import Share from 'react-native-share';
 import type { LegendaryPraiseDto } from '../../shared';
 import { PERSONALITY_INFO } from '../../copy';
-import { CHARACTER_EMOJI, colors, radii, spacing } from '../../theme';
+import { colors, radii, spacing } from '../../theme';
+import { CHARACTER_ICON, Icon } from '../Icon';
 import { AppText, Button } from '../ui';
 
 /**
@@ -74,8 +75,8 @@ export function LegendaryPraiseModal({ praise, username, onClose }: { praise: Le
               <Text style={s.raysText}>✦ ✧ ✦ ✧ ✦ ✧ ✦ ✧</Text>
             </Animated.View>
             <Animated.View style={[s.badge, { transform: [{ scale }] }]} accessibilityLabel="Odznaka legendarnej pochwały">
-              <Text style={{ fontSize: 64 }}>{CHARACTER_EMOJI[praise.personality]}</Text>
-              <Text style={{ fontSize: 26, marginTop: -8 }}>🏅</Text>
+              <Icon name={CHARACTER_ICON[praise.personality]} size={72} color={colors.legendary} strokeWidth={1.6} />
+              <Icon name="medal" size={30} color={colors.legendary} style={{ marginTop: -4 }} />
             </Animated.View>
           </View>
           <AppText variant="caption" style={{ color: colors.legendary, letterSpacing: 3, marginTop: spacing.lg }}>

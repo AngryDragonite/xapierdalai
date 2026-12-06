@@ -18,6 +18,7 @@ import {
 import { Text } from './Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, radii, spacing, typography } from '../theme';
+import { Icon, type IconName } from './Icon';
 
 type Variant = keyof typeof typography;
 
@@ -112,14 +113,44 @@ export function Row({ children, style }: { children: React.ReactNode; style?: St
   return <View style={[styles.row, style]}>{children}</View>;
 }
 
-export function Chip({ label, selected, onPress, accessibilityLabel }: { label: string; selected?: boolean; onPress?: () => void; accessibilityLabel?: string }) {
+/** Icon + text in one row (replaces "🔥 5 dni"-style emoji strings). */
+export function IconLabel({
+  icon,
+  children,
+  variant = 'body',
+  dim,
+  color,
+  size = 16,
+  style,
+}: {
+  icon: IconName;
+  children: React.ReactNode;
+  variant?: Variant;
+  dim?: boolean;
+  color?: string;
+  size?: number;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const c = color ?? (dim ? colors.textDim : colors.text);
+  return (
+    <View style={[styles.iconLabel, style]}>
+      <Icon name={icon} size={size} color={c} />
+      <AppText variant={variant} dim={dim} style={color ? { color } : undefined}>
+        {children}
+      </AppText>
+    </View>
+  );
+}
+
+export function Chip({ label, selected, onPress, accessibilityLabel, icon }: { label: string; selected?: boolean; onPress?: () => void; accessibilityLabel?: string; icon?: IconName }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
-      style={[styles.chip, selected && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
+      style={[styles.chip, icon && styles.iconLabel, selected && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
+      {icon ? <Icon name={icon} size={14} color={selected ? colors.primaryText : colors.text} /> : null}
       <Text style={[typography.caption, { color: selected ? colors.primaryText : colors.text, fontWeight: '700' }]}>{label}</Text>
     </Pressable>
   );
@@ -270,6 +301,7 @@ export const msToHuman = (ms: number) => {
 };
 
 export const styles = StyleSheet.create({
+  iconLabel: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { padding: spacing.lg, paddingBottom: spacing.xxl * 2 },
   button: { minHeight: 50, borderRadius: radii.md, paddingHorizontal: spacing.lg, alignItems: 'center', justifyContent: 'center', marginVertical: spacing.xs },

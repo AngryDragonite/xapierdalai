@@ -1,12 +1,13 @@
 import type { GoalStatus, GoalType, Period, Visibility } from '../../shared';
+import type { IconName } from '../../components/Icon';
 
 /** TODO(spec §6): goal type list/labels provisional. */
-export const GOAL_TYPE_INFO: Record<GoalType, { label: string; hint: string; emoji: string }> = {
-  ONE_TIME: { label: 'Jednorazowy', hint: 'Zrób raz. Opcjonalnie z checkpointami.', emoji: '🎯' },
-  RECURRING: { label: 'Cykliczny', hint: 'Np. 3 razy w tygodniu. Każdy okres to nowy cykl.', emoji: '🔁' },
-  QUANTITATIVE: { label: 'Ilościowy', hint: 'Np. 300 stron. Postęp dodajesz ręcznie.', emoji: '📈' },
-  TIME_BASED: { label: 'Czasowy', hint: 'Np. 60 minut dziennie.', emoji: '⏱️' },
-  SCREEN_TIME_LIMIT: { label: 'Limit aplikacji', hint: 'Np. max 30 min Instagrama dziennie. Liczone automatycznie, gdy dane są kompletne.', emoji: '📵' },
+export const GOAL_TYPE_INFO: Record<GoalType, { label: string; hint: string; icon: IconName }> = {
+  ONE_TIME: { label: 'Jednorazowy', hint: 'Zrób raz. Opcjonalnie z checkpointami.', icon: 'target' },
+  RECURRING: { label: 'Cykliczny', hint: 'Np. 3 razy w tygodniu. Każdy okres to nowy cykl.', icon: 'repeat' },
+  QUANTITATIVE: { label: 'Ilościowy', hint: 'Np. 300 stron. Postęp dodajesz ręcznie.', icon: 'trendUp' },
+  TIME_BASED: { label: 'Czasowy', hint: 'Np. 60 minut dziennie.', icon: 'timer' },
+  SCREEN_TIME_LIMIT: { label: 'Limit aplikacji', hint: 'Np. max 30 min Instagrama dziennie. Liczone automatycznie, gdy dane są kompletne.', icon: 'phoneOff' },
 };
 export const GOAL_TYPES = Object.keys(GOAL_TYPE_INFO) as GoalType[];
 

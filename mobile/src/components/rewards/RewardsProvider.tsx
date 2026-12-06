@@ -61,7 +61,7 @@ export function RewardsProvider({ children }: { children: React.ReactNode }) {
       if (r.xpCapped) parts.push('Dzienny limit XP osiągnięty – część XP nie została naliczona.');
       if (parts.length) toast(parts.join('\n'), r.xpCapped ? 'warning' : 'success');
       r.achievementsUnlocked.forEach(code => {
-        achievementTitle(code).then(title => toast(`🏆 Osiągnięcie: ${title}`, 'success'));
+        achievementTitle(code).then(title => toast(`Osiągnięcie: ${title}`, 'success'));
       });
       if (r.leveledUp) setLevelUp({ level: r.newLevel, rank: r.newRank, line: t('levelUp') });
       if (r.legendaryPraise) setLegendary(r.legendaryPraise);

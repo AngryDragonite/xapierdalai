@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from 'react';
 import { View } from 'react-native';
-import { Text } from '../components/Text';
 import { DarkTheme, NavigationContainer, createNavigationContainerRef, type Theme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -10,6 +9,7 @@ import { colors } from '../theme';
 import { AppText, Button, Screen } from '../components/ui';
 import { ErrorState, LoadingState } from '../components/states';
 import type { AuthStackParamList, MainTabParamList, OnboardingStackParamList, RootStackParamList } from './types';
+import { Icon, type IconName } from '../components/Icon';
 
 // auth + onboarding
 import IntroScreen from '../screens/onboarding/IntroScreen';
@@ -59,14 +59,14 @@ const stackOptions = {
   contentStyle: { backgroundColor: colors.bg },
 } as const;
 
-/** TODO(spec §5): final bottom navigation (tabs, order, icons) undecided – emoji placeholders. */
-const TAB_ICON: Record<keyof MainTabParamList, string> = {
-  Dashboard: '🏠',
-  Goals: '🎯',
-  ScreenTime: '📱',
-  Social: '👥',
-  Reports: '💀',
-  Profile: '👤',
+/** TODO(spec §5): final bottom navigation (tabs, order) undecided. */
+const TAB_ICON: Record<keyof MainTabParamList, IconName> = {
+  Dashboard: 'home',
+  Goals: 'target',
+  ScreenTime: 'phone',
+  Social: 'users',
+  Reports: 'skull',
+  Profile: 'user',
 };
 
 function MainTabs() {
@@ -78,7 +78,7 @@ function MainTabs() {
         tabBarInactiveTintColor: colors.textDim,
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
         tabBarLabelStyle: { fontSize: 10, fontWeight: '700' },
-        tabBarIcon: ({ focused }) => <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.6 }}>{TAB_ICON[route.name]}</Text>,
+        tabBarIcon: ({ color }) => <Icon name={TAB_ICON[route.name]} size={22} color={color} />,
       })}>
       <Tab.Screen name="Dashboard" component={DashboardScreen} options={{ title: 'Dashboard' }} />
       <Tab.Screen name="Goals" component={GoalsScreen} options={{ title: 'Cele' }} />

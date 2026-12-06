@@ -2,7 +2,8 @@ import React from 'react';
 import { View } from 'react-native';
 import { Text } from './Text';
 import type { CharacterMood, Personality } from '../shared';
-import { CHARACTER_EMOJI, MOOD_EMOJI, colors, personalityColors } from '../theme';
+import { colors, personalityColors } from '../theme';
+import { CHARACTER_ICON, Icon, MOOD_ICON } from './Icon';
 import { PERSONALITY_INFO } from '../copy';
 
 const MOOD_LABEL: Record<CharacterMood, string> = {
@@ -12,7 +13,7 @@ const MOOD_LABEL: Record<CharacterMood, string> = {
   FURIOUS: 'wściekłość',
 };
 
-/** TODO(spec §7/§20): placeholder character – emoji + mood badge until final art & animations exist. */
+/** TODO(spec §7/§20): placeholder character – line icon + mood badge until final art & animations exist. */
 export function CharacterAvatar({ personality, mood = 'NEUTRAL', size = 72 }: { personality: Personality; mood?: CharacterMood; size?: number }) {
   return (
     <View
@@ -28,7 +29,7 @@ export function CharacterAvatar({ personality, mood = 'NEUTRAL', size = 72 }: { 
         alignItems: 'center',
         justifyContent: 'center',
       }}>
-      <Text style={{ fontSize: size * 0.5 }}>{CHARACTER_EMOJI[personality]}</Text>
+      <Icon name={CHARACTER_ICON[personality]} size={size * 0.62} color={personalityColors[personality]} strokeWidth={1.7} />
       <View
         style={{
           position: 'absolute',
@@ -40,7 +41,7 @@ export function CharacterAvatar({ personality, mood = 'NEUTRAL', size = 72 }: { 
           borderWidth: 1,
           borderColor: colors.border,
         }}>
-        <Text style={{ fontSize: size * 0.26 }}>{MOOD_EMOJI[mood]}</Text>
+        <Icon name={MOOD_ICON[mood]} size={size * 0.28} color={colors.text} />
       </View>
     </View>
   );
