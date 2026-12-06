@@ -2,6 +2,19 @@
 
 Zgodnie ze spec §3: wszystkie poniższe reguły mają **tymczasowe, jawnie oznaczone wartości** (komentarze `TODO(spec §N)` w kodzie). Funkcjonalności zależne od nich nie są produkcyjnie ukończone, dopóki decyzje nie zapadną.
 
+## Poprawki po pierwszym teście na telefonie (2026-12-06)
+1. **Awatary postaci (babcia / trener / generał)** – wygenerować grafiki: 3 postacie × 4 nastroje (DISAPPOINTED, NEUTRAL, GRUDGING_RESPECT, FURIOUS). Teraz to emoji + odznaka nastroju: `mobile/src/components/Character.tsx`, `CHARACTER_EMOJI`/`MOOD_EMOJI` w `mobile/src/theme`. Do tego domyślne awatary użytkownika (`UserAvatar`, obecnie 🙂).
+2. **Onboarding 9/11 – wybór aplikacji do monitorowania** (`mobile/src/screens/onboarding/MonitoredAppsEditor.tsx`):
+   - dodać ikony aplikacji – moduł natywny ich nie zwraca (`listLaunchableApps` daje tylko `packageName` + `label`); dołożyć ikonę jako PNG base64 (`ScreenTimeModule.kt` + `NativeScreenTime.ts`), najlepiej z cache;
+   - usunąć wyświetlanie nazwy pakietu (np. `com.google.android.youtube`) pod nazwą aplikacji;
+   - checkboxy ☑️/⬜ zamienić na własny komponent (patrz pkt 3).
+3. **Emoji → własne ikony w jednym stylu** – zestaw ikon (SVG, np. `react-native-svg`) zamiast emoji w całym UI: menu profilu, odznaki nastroju, raporty, nagrody, checkboxy itd.
+4. **Bez „technicznych” dopisków, brak danych = żart zamiast zmyślania**:
+   - usunąć „(tekst ogólny – nie analiza Twoich danych)” – `DashboardScreen.tsx` (przy `isFallback`) i `copy.screenTime.aiFallback` w `ScreenTimeScreen.tsx`; flaga `isFallback` zostaje w API (ukrywa przycisk zgłaszania);
+   - puste stany pisać w klimacie apki, np. „Brak danych – czy może brak chęci do roboty?” (np. `DashboardScreen.tsx` „Brak danych screen time…”, legenda wykresu w `ScreenTimeScreen.tsx`); dalej nigdy nie wymyślać liczb (fallbacki w `backend/src/ai/fallbacks.ts` już tego pilnują).
+5. **Regulamin i polityka prywatności** – treść (dane screen time, AI, znajomi/grupy, zgłaszanie, usuwanie konta, retencja, wiek), hosting pod publicznym URL, linki w rejestracji (akceptacja) i w `SettingsAccountScreen.tsx` (teraz „wkrótce”). Wymagane przez Google Play (Usage Access + dane użytkownika + treści od użytkowników/AI).
+6. **Tryb „z cenzurą”** – przełącznik w ustawieniach: przekleństwa częściowo wygwiazdkowane (np. „k*rwa”, „p*erdolić”), niezależnie od poziomu roastu. Maskowanie w aplikacji na podstawie list z `backend/src/ai/validation/word-lists.ts` (przenieść do `shared/`), dla wszystkich tekstów AI, fallbacków, zaczepek i raportów.
+
 ## Najważniejsze decyzje biznesowe do podjęcia
 - §2 Modele AI: potwierdzić dostępność, identyfikatory, ceny i jakość (`AI_MODEL_SHORT`, `AI_MODEL_REPORT` w `backend/.env`).
 - §4 Metody logowania (obecnie tylko e-mail + hasło), domyślna osobowość (tymczasowo TRAINER) i poziom roastu (tymczasowo 2), wymagania wiekowe.
@@ -199,7 +212,7 @@ All constants live in `mobile/src/state/provisional.ts` unless noted.
 | §21 | report reasons for "Zgłoś" | 4 generic reasons | `components/ReportContentButton.tsx` |
 | §21 | data export format, retention, ToS/privacy policy | not exposed | `SettingsAccountScreen.tsx` |
 | §9 | FCM token refresh, google-services.json | not done; push fully guarded | `state/push.ts`, `index.js` |
-| §2 | API base URL per build flavor | `http://10.0.2.2:3000/api` | `api/client.ts` |
+| §2 | API base URL per build flavor | `http://localhost:3000/api` (+ `adb reverse tcp:3000 tcp:3000`) | `api/client.ts` |
 | copy | band 2–3 uses only mild swearing (level 2 = "sporadyczne łagodne"), strong words only in 4–5 | | `copy/texts.ts` |
 | copy | Polish gendered verb forms (texts use masculine like the spec examples) | | `copy/texts.ts` |
 

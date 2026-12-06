@@ -29,7 +29,8 @@ Bez kluczy AI aplikacja działa na lokalnych tekstach awaryjnych; bez Firebase p
 cd mobile
 npm run sync:shared
 npx react-native start
-npx react-native run-android  # emulator łączy się z backendem przez 10.0.2.2:3000
+adb reverse tcp:3000 tcp:3000  # telefon/emulator widzi backend pod localhost:3000 (powtórz po odłączeniu USB)
+npx react-native run-android
 npx jest && npx tsc --noEmit
 ```
 Na komputerze z małą ilością RAM (np. 8 GB) buduj jedną architekturę i z limitem pamięci – pełny build 4 ABI potrafi zawiesić system:

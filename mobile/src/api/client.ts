@@ -5,9 +5,11 @@ import type { ApiErrorDto, AuthResponseDto } from '../shared';
  * Minimal API client – CONTRACT shared by both mobile agents (owner: mobile-core).
  * Keep `api.get/post/patch/put/del`, `ApiError` and `setAccessToken` signatures stable.
  * On 401 the client refreshes the token pair ONCE (single-flight) and retries the request once.
- * TODO(spec §2): base URL per build flavor. 10.0.2.2 = host machine from Android emulator.
+ * TODO(spec §2): base URL per build flavor.
+ * localhost works on a USB-connected phone and on the emulator after `adb reverse tcp:3000 tcp:3000`
+ * (forwards the device's port 3000 to the backend on this computer).
  */
-export const API_BASE_URL = 'http://10.0.2.2:3000/api';
+export const API_BASE_URL = 'http://localhost:3000/api';
 const TOKEN_KEY = 'xap.accessToken';
 const REFRESH_KEY = 'xap.refreshToken';
 

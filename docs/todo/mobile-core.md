@@ -27,6 +27,6 @@ All constants live in `mobile/src/state/provisional.ts` unless noted.
 | §21 | report reasons for "Zgłoś" | 4 generic reasons | `components/ReportContentButton.tsx` |
 | §21 | data export format, retention, ToS/privacy policy | not exposed | `SettingsAccountScreen.tsx` |
 | §9 | FCM token refresh, google-services.json | not done; push fully guarded | `state/push.ts`, `index.js` |
-| §2 | API base URL per build flavor | `http://10.0.2.2:3000/api` | `api/client.ts` |
+| §2 | API base URL per build flavor | `http://localhost:3000/api` (+ `adb reverse tcp:3000 tcp:3000`) | `api/client.ts` |
 | copy | band 2–3 uses only mild swearing (level 2 = "sporadyczne łagodne"), strong words only in 4–5 | | `copy/texts.ts` |
 | copy | Polish gendered verb forms (texts use masculine like the spec examples) | | `copy/texts.ts` |
