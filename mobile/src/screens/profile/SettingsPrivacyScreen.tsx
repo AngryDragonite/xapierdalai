@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { Alert } from 'react-native';
 import type { ScreenTimeVisibility } from '../../shared';
 import { useSession } from '../../state/session';
 import { isUsageAccessGranted, openUsageAccessSettings, syncScreenTimeNow } from '../../state/screenTime';
@@ -9,6 +8,7 @@ import { LoadingState } from '../../components/states';
 import { colors, spacing } from '../../theme';
 import { VISIBILITY_INFO } from '../goals/goalMeta';
 import { useSettingsPatch } from './useSettingsPatch';
+import { appAlert } from '../../components/Dialog';
 
 const ST_VIS: { value: ScreenTimeVisibility; label: string }[] = [
   { value: 'PRIVATE', label: 'Prywatny' },
@@ -34,7 +34,7 @@ export default function SettingsPrivacyScreen() {
       });
       return;
     }
-    Alert.alert(
+    appAlert(
       'Wycofać zgodę na tracking?',
       'Przestaniemy zbierać i wysyłać dane o korzystaniu z aplikacji. Cele ograniczające nie będą się liczyć automatycznie, a w rankingach screen time zobaczysz „niekompletne dane” (nie wygraną). Uprawnienie systemowe możesz dodatkowo odebrać w ustawieniach Androida.',
       [

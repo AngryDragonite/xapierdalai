@@ -8,6 +8,7 @@ import { SessionProvider } from './src/state/session';
 import { RewardsProvider } from './src/components/rewards/RewardsProvider';
 import { CompletionGateProvider } from './src/components/antiCheat/CompletionGate';
 import { RootNavigator } from './src/navigation/RootNavigator';
+import { DialogHost } from './src/components/Dialog';
 
 function App() {
   return (
@@ -17,6 +18,7 @@ function App() {
         <RewardsProvider>
           <CompletionGateProvider>
             <RootNavigator />
+            <DialogHost />
           </CompletionGateProvider>
         </RewardsProvider>
       </SessionProvider>

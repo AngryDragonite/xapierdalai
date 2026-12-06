@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, RefreshControl, View } from 'react-native';
+import { Pressable, RefreshControl, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import type { GoalCycleDto, GoalDto, GoalStatus, ProgressEntryDto, ProgressEntryKind } from '../../shared';
@@ -16,6 +16,7 @@ import type { RootStackParamList } from '../../navigation/types';
 import { colors, spacing } from '../../theme';
 import { goalSubtitle } from './GoalCard';
 import { PERIOD_LABEL, STATUS_LABEL, VISIBILITY_INFO, WEEKDAYS, formatDate, localDate } from './goalMeta';
+import { appAlert } from '../../components/Dialog';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'GoalDetail'>;
 
@@ -66,7 +67,7 @@ export default function GoalDetailScreen({ route, navigation }: Props) {
     try {
       await fn();
     } catch (e) {
-      Alert.alert('Nie udało się', describeError(e));
+      appAlert('Nie udało się', describeError(e));
     } finally {
       setBusy(null);
     }
@@ -79,13 +80,13 @@ export default function GoalDetailScreen({ route, navigation }: Props) {
     });
 
   const confirmArchive = () =>
-    Alert.alert('Archiwizować cel?', 'Cel zniknie z aktywnych. Historia i statystyki zostaną.', [
+    appAlert('Archiwizować cel?', 'Cel zniknie z aktywnych. Historia i statystyki zostaną.', [
       { text: 'Anuluj', style: 'cancel' },
       { text: 'Archiwizuj', onPress: () => setStatus('ARCHIVED') },
     ]);
 
   const confirmDelete = () =>
-    Alert.alert('Usunąć cel?', 'Cel zniknie z listy. Tej operacji nie cofniesz z poziomu aplikacji.', [
+    appAlert('Usunąć cel?', 'Cel zniknie z listy. Tej operacji nie cofniesz z poziomu aplikacji.', [
       { text: 'Anuluj', style: 'cancel' },
       {
         text: 'Usuń',
@@ -281,7 +282,7 @@ function RestDays({ goal }: { goal: GoalDto }) {
       else await api.put('/rest-days', { date, goalId: goal.id });
       await q.reload({ silent: true });
     } catch (e) {
-      Alert.alert('Nie udało się zmienić dnia odpoczynku', describeError(e));
+      appAlert('Nie udało się zmienić dnia odpoczynku', describeError(e));
     } finally {
       setBusy(null);
     }

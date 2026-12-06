@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react';
-import { Alert } from 'react-native';
 import type { UserSettingsDto } from '../../shared';
 import { describeError } from '../../api/client';
 import { useSession } from '../../state/session';
+import { appAlert } from '../../components/Dialog';
 
 /** Immediate PATCH /me/settings with a clear technical error message on failure. */
 export function useSettingsPatch() {
@@ -16,7 +16,7 @@ export function useSettingsPatch() {
         await updateSettings(p);
         return true;
       } catch (e) {
-        Alert.alert('Nie zapisano ustawień', describeError(e), [{ text: 'OK' }]);
+        appAlert('Nie zapisano ustawień', describeError(e), [{ text: 'OK' }]);
         return false;
       } finally {
         setSaving(null);

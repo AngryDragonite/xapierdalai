@@ -4,7 +4,8 @@
  * (used by push routing: TAUNT → taunts).
  */
 import React, { useEffect, useState } from 'react';
-import { Alert, RefreshControl, ScrollView, TextInput, View } from 'react-native';
+import { RefreshControl, ScrollView, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '../../components/Text';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NavigationProp, RouteProp } from '@react-navigation/native';
@@ -21,6 +22,7 @@ import type { FeatureParamList, SocialSection } from '../../features/routes';
 import TauntModal from '../../features/TauntModal';
 import type { TauntTarget } from '../../features/TauntModal';
 import { Badge, Btn, Card, EmptyState, ErrorBox, LoadingView, Segmented, colors, s } from '../../features/ui';
+import { appAlert } from '../../components/Dialog';
 
 const REACTIONS: ReactionType[] = ['RESPECT', 'LOL', 'DONT_BELIEVE'];
 
@@ -35,23 +37,25 @@ export default function SocialScreen() {
   }, [route.params?.section]);
 
   return (
-    <ScrollView
-      style={s.screen}
-      contentContainerStyle={s.content}
-      keyboardShouldPersistTaps="handled"
-      refreshControl={<RefreshControl refreshing={false} onRefresh={() => setRefreshKey(k => k + 1)} />}>
-      <Text style={s.h1}>{copy.social.title}</Text>
-      <Segmented
-        options={(Object.keys(copy.social.tabs) as SocialSection[]).map(k => ({ key: k, label: copy.social.tabs[k] }))}
-        value={section}
-        onChange={setSection}
-      />
-      {section === 'friends' ? <FriendsSection key={refreshKey} onTaunt={u => setTauntTarget({ user: u })} /> : null}
-      {section === 'groups' ? <GroupsSection key={refreshKey} /> : null}
-      {section === 'feed' ? <FeedSection key={refreshKey} onTaunt={setTauntTarget} /> : null}
-      {section === 'taunts' ? <TauntsSection key={refreshKey} /> : null}
-      <TauntModal target={tauntTarget} onClose={() => setTauntTarget(null)} />
-    </ScrollView>
+    <SafeAreaView style={s.screen} edges={['top']}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={s.content}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={<RefreshControl refreshing={false} onRefresh={() => setRefreshKey(k => k + 1)} />}>
+        <Text style={s.h1}>{copy.social.title}</Text>
+        <Segmented
+          options={(Object.keys(copy.social.tabs) as SocialSection[]).map(k => ({ key: k, label: copy.social.tabs[k] }))}
+          value={section}
+          onChange={setSection}
+        />
+        {section === 'friends' ? <FriendsSection key={refreshKey} onTaunt={u => setTauntTarget({ user: u })} /> : null}
+        {section === 'groups' ? <GroupsSection key={refreshKey} /> : null}
+        {section === 'feed' ? <FeedSection key={refreshKey} onTaunt={setTauntTarget} /> : null}
+        {section === 'taunts' ? <TauntsSection key={refreshKey} /> : null}
+        <TauntModal target={tauntTarget} onClose={() => setTauntTarget(null)} />
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
@@ -100,7 +104,7 @@ function FriendsSection({ onTaunt }: { onTaunt: (u: PublicUserDto) => void }) {
     });
 
   const confirm = (msg: string, onYes: () => void) =>
-    Alert.alert(copy.common.confirm, msg, [
+    appAlert(copy.common.confirm, msg, [
       { text: copy.common.cancel, style: 'cancel' },
       { text: copy.common.confirm, style: 'destructive', onPress: onYes },
     ]);

@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Alert } from 'react-native';
 import { describeError } from '../../api/client';
 import { useSession } from '../../state/session';
 import { AppText, Button, Card, Screen, SectionTitle } from '../../components/ui';
 import { colors, spacing } from '../../theme';
+import { appAlert } from '../../components/Dialog';
 
 export default function SettingsAccountScreen() {
   const { me, signOut, deleteAccount } = useSession();
@@ -20,18 +20,18 @@ export default function SettingsAccountScreen() {
       await deleteAccount();
     } catch (e) {
       setBusy(null);
-      Alert.alert('Nie udało się usunąć konta', describeError(e));
+      appAlert('Nie udało się usunąć konta', describeError(e));
     }
   };
 
   const confirmDelete = () =>
-    Alert.alert('Usunąć konto?', 'Usuniemy konto i wszystkie Twoje dane: cele, postępy, XP, screen time, członkostwa w grupach.', [
+    appAlert('Usunąć konto?', 'Usuniemy konto i wszystkie Twoje dane: cele, postępy, XP, screen time, członkostwa w grupach.', [
       { text: 'Anuluj', style: 'cancel' },
       {
         text: 'Dalej',
         style: 'destructive',
         onPress: () =>
-          Alert.alert('Na pewno?', 'Tego nie da się cofnąć. Nawet babcia tego nie odkręci.', [
+          appAlert('Na pewno?', 'Tego nie da się cofnąć. Nawet babcia tego nie odkręci.', [
             { text: 'Zostaję', style: 'cancel' },
             { text: 'Usuń na zawsze', style: 'destructive', onPress: doDelete },
           ]),

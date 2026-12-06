@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { View } from 'react-native';
 import { DarkTheme, NavigationContainer, createNavigationContainerRef, type Theme } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createNativeStackNavigator, type NativeStackNavigationOptions } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSession } from '../state/session';
 import { startScreenTimeAutoSync } from '../state/screenTime';
@@ -10,6 +10,7 @@ import { AppText, Button, Screen } from '../components/ui';
 import { ErrorState, LoadingState } from '../components/states';
 import type { AuthStackParamList, MainTabParamList, OnboardingStackParamList, RootStackParamList } from './types';
 import { Icon, type IconName } from '../components/Icon';
+import { AppHeader } from '../components/AppHeader';
 
 // auth + onboarding
 import IntroScreen from '../screens/onboarding/IntroScreen';
@@ -53,11 +54,10 @@ const navTheme: Theme = {
   colors: { ...DarkTheme.colors, primary: colors.primary, background: colors.bg, card: colors.surface, text: colors.text, border: colors.border, notification: colors.primary },
 };
 
-const stackOptions = {
-  headerStyle: { backgroundColor: colors.surface },
-  headerTintColor: colors.text,
+const stackOptions: NativeStackNavigationOptions = {
+  header: props => <AppHeader {...props} />,
   contentStyle: { backgroundColor: colors.bg },
-} as const;
+};
 
 /** TODO(spec §5): final bottom navigation (tabs, order) undecided. */
 const TAB_ICON: Record<keyof MainTabParamList, IconName> = {
