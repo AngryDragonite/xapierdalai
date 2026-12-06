@@ -23,6 +23,10 @@ Zgodnie ze spec §3: wszystkie poniższe reguły mają **tymczasowe, jawnie ozna
    - **Cele:** podgląd i edycja celów, postępów i checkpointów wybranego użytkownika.
    - **Moderacja:** kolejka zgłoszonych treści (teksty AI, zaczepki, raporty, nazwy grup) z podglądem kontekstu; akcje: odrzuć zgłoszenie, ukryj/usuń treść, ostrzeż/zablokuj użytkownika. Dziś zgłoszenia tylko się zapisują (`backend/src/social/moderation.service.ts`), nikt ich nie przegląda – a Google Play wymaga realnej moderacji.
    - **Backend:** moduł `admin` w obecnym NestJS pod `/api/admin/*`; rola konta (`USER` / `ADMIN` – dziś w bazie nie ma ról użytkownika), osobny guard, krótsze sesje adminów (najlepiej 2FA), dziennik audytu (kto, co, komu, kiedy) dla każdej akcji admina.
+9. **Treść wchodzi pod pasek statusu telefonu** – na zakładkach Screen Time, Ekipa i Raporty nagłówek nachodzi na godzinę/ikony systemowe. Te ekrany używają gołego `ScrollView` zamiast `Screen` z `components/ui.tsx` (który ma `SafeAreaView`): `ScreenTimeScreen.tsx`, `SocialScreen.tsx`, `ReportsScreen.tsx`. Opakować w `Screen`/`SafeAreaView` z `edges={['top']}` zamiast dokładać piksele na sztywno (wysokość paska różni się między telefonami).
+10. **Automatyczna synchronizacja screen time** (bez klikania „Synchronizuj teraz”):
+    - **Na pierwszym planie:** sync przy wejściu na zakładkę Screen Time + co kilka minut, gdy apka jest otwarta; po auto-syncu odświeżać widok (dziś `startScreenTimeAutoSync` w `native/screenTime.ts` wysyła dane tylko przy starcie/powrocie do apki, max co 15 min, a ekran nie odświeża się sam).
+    - **W tle:** Android WorkManager, zadanie okresowe (minimum systemowe to 15 min, bez gwarancji co do minuty, oszczędzanie baterii może je opóźniać). Najpewniej natywny worker w Kotlinie: zbiera dane (`UsageAggregator`) i wysyła je na backend z tokenem zapisanym przy logowaniu; alternatywnie Headless JS. Przy okazji wymaga to odświeżania tokena poza apką.
 
 ## Najważniejsze decyzje biznesowe do podjęcia
 - §2 Modele AI: potwierdzić dostępność, identyfikatory, ceny i jakość (`AI_MODEL_SHORT`, `AI_MODEL_REPORT` w `backend/.env`).
