@@ -19,7 +19,7 @@ cd backend
 docker compose up -d          # PostgreSQL
 cp .env.example .env          # uzupełnij JWT_SECRET, klucze AI, Firebase
 npm run sync:shared
-npx prisma migrate dev --name init
+npx prisma db push            # tworzy/aktualizuje schemat bez kasowania danych (NIE używać migrate dev – brak folderu migracji)
 npm run start:dev             # http://localhost:3000/api
 npx jest                      # testy jednostkowe
 ```
@@ -41,7 +41,7 @@ cd android && ./gradlew assembleDebug --max-workers=2 -PreactNativeArchitectures
 ## Panel admina
 ```bash
 cd backend
-npx prisma migrate dev --name admin-panel   # rola konta, blokady, dziennik audytu
+npx prisma db push                          # dodaje nowe kolumny/tabele (rola, blokady, audyt) bez kasowania danych
 npm run admin:grant -- twoj@email.pl        # konto założone wcześniej w apce dostaje rolę ADMIN
 cd ../admin
 npm install
