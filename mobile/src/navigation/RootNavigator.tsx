@@ -5,6 +5,7 @@ import { createNativeStackNavigator, type NativeStackNavigationOptions } from '@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSession } from '../state/session';
 import { setBackgroundSyncEnabled, startScreenTimeAutoSync } from '../state/screenTime';
+import { listenForTokenRefresh, registerForPush } from '../state/push';
 import { colors } from '../theme';
 import { AppText, Button, Screen } from '../components/ui';
 import { ErrorState, LoadingState } from '../components/states';
@@ -161,6 +162,15 @@ export function RootNavigator() {
   const pushUnsub = useRef<(() => void) | null>(null);
 
   useEffect(() => () => pushUnsub.current?.(), []);
+
+  // Register the FCM token on every signed-in start (accounts created before Firebase was set up never registered).
+  const pushEnabled = status === 'ready' && me?.settings?.notificationsEnabled !== false;
+  const userId = me?.profile.id;
+  useEffect(() => {
+    if (!pushEnabled || !userId) return;
+    registerForPush().catch(() => undefined);
+    return listenForTokenRefresh();
+  }, [pushEnabled, userId]);
 
   const onReady = () => {
     if (pushUnsub.current) return;
