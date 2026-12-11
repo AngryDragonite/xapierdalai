@@ -1,6 +1,7 @@
 /** Send-taunt modal (spec §15): predefined templates + "let AI make something up". No free text (no open chat). */
 import React, { useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, View } from 'react-native';
+import { Text } from '../components/Text';
 import { ApiError, api } from '../api/client';
 import { TAUNT_TEMPLATES } from '../shared';
 import type { PublicUserDto, TauntDto } from '../shared';

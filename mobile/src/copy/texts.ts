@@ -122,6 +122,24 @@ export const COPY = {
     TRAINER: { L1: ['Brak komentarza. Trener obserwuje.'], L23: ['Trener jeszcze milczy. Nie ciesz się.'], L45: ['Trener milczy, bo szuka słów. Niecenzuralnych.'] },
     GENERAL: { L1: ['Brak nowych rozkazów. Czekać.'], L23: ['Dowództwo milczy. Cisza przed burzą.'], L45: ['Sztab milczy. Następny meldunek będzie, kurwa, głośny.'] },
   },
+  /** No screen-time data (no access / no sync yet). Never invent numbers – joke about the missing data instead. */
+  noScreenTimeData: {
+    GRANDMA: {
+      L1: ['Brak danych, kochanie. Czy może brak chęci do roboty?', 'Babcia nie widzi Twoich statystyk. Może to i lepiej.'],
+      L23: ['Brak danych. Czy może brak chęci do roboty? Babcia ma swoje podejrzenia.'],
+      L45: ['Brak danych. Albo telefon milczy, albo Ty się ukrywasz, do cholery.'],
+    },
+    TRAINER: {
+      L1: ['Brak danych. Czy może brak chęci do roboty?', 'Licznik stoi. Ty pewnie też.'],
+      L23: ['Brak danych. Czy może brak chęci do roboty? Trener obstawia to drugie.'],
+      L45: ['Zero danych. Albo brak dostępu, albo brak jaj do pokazania wyników, kurwa.'],
+    },
+    GENERAL: {
+      L1: ['Brak meldunku. Czy może brak chęci do roboty?', 'Wywiad nic nie wie. Na razie.'],
+      L23: ['Brak meldunku z frontu. Wywiad podejrzewa dezercję.'],
+      L45: ['Zero meldunków, żołnierzu. Albo radio padło, albo zdezerterowałeś, kurwa mać.'],
+    },
+  },
 
   // ───────── Fake anti-cheat (spec §11)
   acTitle: {

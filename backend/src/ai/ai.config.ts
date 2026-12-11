@@ -46,3 +46,15 @@ export const PROVISIONAL_SAMPLE_CACHE_MINUTES = 60;
 export const PROVISIONAL_RECENT_MESSAGES_IN_CONTEXT = 3;
 /** Deadlines closer than this are "upcoming" in the AI context. TODO(spec §9). */
 export const PROVISIONAL_UPCOMING_DEADLINE_DAYS = 3;
+
+/** Hypothetical situations for onboarding samples (picked at random, so samples do not all sound alike). TODO(spec §4): wording. */
+export const ONBOARDING_SCENARIOS = [
+  'nauka do egzaminu odkładana na wieczór',
+  'plan treningowy, który kończy się na kupnie karnetu',
+  'projekt w pracy, który od tygodnia „prawie się zaczyna”',
+  'sprzątanie mieszkania przegrywające z serialem',
+  'książka czytana od miesiąca na tej samej stronie',
+  'nauka języka, która skończyła się na pobraniu aplikacji',
+  'wczesne wstawanie przegrywające z przyciskiem drzemki',
+  '„tylko pięć minut” na TikToku przed spaniem',
+];

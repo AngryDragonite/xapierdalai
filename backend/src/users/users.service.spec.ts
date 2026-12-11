@@ -23,6 +23,16 @@ describe('UsersService', () => {
     expect(await errs({ roastLevel: 3, timezone: 'Europe/Warsaw', quietHours: [{ startMinute: 1380, endMinute: 420 }] })).toEqual([]);
   });
 
+  it('minors (16–17) cannot go above roast level 2, adults can', async () => {
+    const { users, userId, prisma } = await setup();
+    await prisma.user.update({ where: { id: userId }, data: { declaredAge: 17, declaredAgeAt: new Date('2026-12-01T00:00:00Z'), gender: 'FEMALE' } });
+    await expect(users.updateSettings(userId, { roastLevel: 3 })).rejects.toMatchObject({ code: 'ROAST_LEVEL_MINOR' });
+    const me = await users.updateSettings(userId, { roastLevel: 2 });
+    expect(me.profile).toMatchObject({ isMinor: true, gender: 'FEMALE' });
+    await prisma.user.update({ where: { id: userId }, data: { declaredAge: 18 } });
+    expect((await users.updateSettings(userId, { roastLevel: 5 })).settings.roastLevel).toBe(5);
+  });
+
   it('cross-field rules: window start < end, only FIXED roast mode', async () => {
     const { users, userId } = await setup();
     await expect(users.updateSettings(userId, { notificationWindowStart: 1300 })).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });

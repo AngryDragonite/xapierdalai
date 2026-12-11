@@ -2,10 +2,10 @@ import { Injectable, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { createHash, randomBytes } from 'crypto';
-import type { AuthResponseDto } from '../shared';
+import { MIN_REGISTRATION_AGE, type AuthResponseDto } from '../shared';
 import { PrismaService } from '../common/prisma.service';
 import { clock } from '../common/clock';
-import { conflict, unauthorized } from '../common/errors';
+import { badRequest, conflict, forbidden, unauthorized } from '../common/errors';
 import { isUniqueViolation } from '../common/prisma-errors';
 import { jwtAccessSecret, type AccessTokenPayload } from '../common/jwt-auth.guard';
 import { UsersService } from '../users/users.service';
@@ -25,6 +25,7 @@ export class AuthService {
   ) {}
 
   async register(body: RegisterBody): Promise<AuthResponseDto> {
+    if (body.age < MIN_REGISTRATION_AGE) throw badRequest('AGE_TOO_LOW', `You must be at least ${MIN_REGISTRATION_AGE} years old`);
     const email = body.email.trim().toLowerCase();
     const existing = await this.prisma.user.findFirst({ where: { OR: [{ email }, { username: body.username }] } });
     if (existing) {
@@ -36,7 +37,9 @@ export class AuthService {
     let userId: string;
     try {
       userId = await this.prisma.$transaction(async (tx) => {
-        const user = await tx.user.create({ data: { email, username: body.username, passwordHash } });
+        const user = await tx.user.create({
+          data: { email, username: body.username, passwordHash, declaredAge: body.age, declaredAgeAt: clock.now(), gender: body.gender },
+        });
         // defaults (personality, roast level, …) come from the schema – TODO(spec §4/§8) provisional
         await tx.userSettings.create({ data: { userId: user.id, ...(body.timezone ? { timezone: body.timezone } : {}) } });
         await tx.userStats.create({ data: { userId: user.id } });
@@ -54,6 +57,7 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { email } });
     const ok = user && !user.deletedAt && (await bcrypt.compare(body.password, user.passwordHash));
     if (!user || !ok) throw unauthorized('INVALID_CREDENTIALS', 'Invalid email or password');
+    if (user.bannedAt) throw forbidden('ACCOUNT_BANNED', 'Account is blocked');
     return this.issue(user.id);
   }
 
@@ -70,6 +74,7 @@ export class AuthService {
     if (row.expiresAt <= now) throw unauthorized('REFRESH_TOKEN_EXPIRED', 'Refresh token expired');
     const user = await this.prisma.user.findUnique({ where: { id: row.userId } });
     if (!user || user.deletedAt) throw unauthorized('INVALID_REFRESH_TOKEN', 'Account no longer exists');
+    if (user.bannedAt) throw forbidden('ACCOUNT_BANNED', 'Account is blocked');
     const { count } = await this.prisma.refreshToken.updateMany({ where: { id: row.id, revokedAt: null }, data: { revokedAt: now } });
     if (count !== 1) throw unauthorized('INVALID_REFRESH_TOKEN', 'Refresh token already used');
     return this.issue(row.userId);
@@ -82,7 +87,8 @@ export class AuthService {
     });
   }
 
-  private async issue(userId: string): Promise<AuthResponseDto> {
+  /** New access + refresh token pair (also used after a password reset). */
+  async issue(userId: string): Promise<AuthResponseDto> {
     const payload: AccessTokenPayload = { sub: userId, typ: 'access' };
     const accessToken = await this.jwt.signAsync(payload, { secret: jwtAccessSecret(), expiresIn: ACCESS_TOKEN_TTL_SECONDS });
     const refreshToken = randomBytes(48).toString('base64url');

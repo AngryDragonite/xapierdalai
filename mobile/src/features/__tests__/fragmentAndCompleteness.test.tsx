@@ -15,6 +15,8 @@ jest.mock('../../api/client', () => ({
       return this.status === 0;
     }
   },
+  describeError: (e: { status: number; code: string }) =>
+    jest.requireActual('../../api/errorMessages').friendlyErrorMessage(e.status, e.code),
 }));
 jest.mock('@react-native-firebase/messaging', () => ({
   getMessaging: jest.fn(),
@@ -143,10 +145,18 @@ describe('push routing', () => {
 });
 
 describe('error copy', () => {
-  it('always includes technical details', () => {
+  it('shows a readable message, never codes or HTTP statuses (TODO 6)', () => {
     const d = describeError(new (ApiError as any)(429, 'RATE_LIMITED', 'Too many taunts'));
     expect(d.headline).toBe(copy.errors.rateLimited);
-    expect(d.details).toContain('RATE_LIMITED');
-    expect(d.details).toContain('429');
+    expect(d.details).toBe('Za dużo naraz. Odczekaj chwilę i spróbuj ponownie.');
+    expect(d.details).not.toContain('RATE_LIMITED');
+    expect(d.details).not.toContain('429');
+  });
+
+  it('wrong password, unknown code and server errors get plain Polish', () => {
+    expect(describeError(new (ApiError as any)(401, 'INVALID_CREDENTIALS', 'Invalid email or password')).details).toBe('Zły e-mail lub hasło.');
+    expect(describeError(new (ApiError as any)(404, 'SOMETHING_NEW', 'x')).details).toBe('Nie znaleziono – możliwe, że to już zostało usunięte.');
+    expect(describeError(new (ApiError as any)(500, 'HTTP_500', 'Refresh failed')).details).toBe('Serwer ma gorszy dzień. Spróbuj ponownie za chwilę.');
+    expect(describeError(new (ApiError as any)(0, 'NETWORK', 'Network request failed')).details).toContain('Brak połączenia');
   });
 });

@@ -1,7 +1,8 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import type { GoalDto } from '../../shared';
-import { AppText, ProgressBar } from '../../components/ui';
+import { AppText, IconLabel, ProgressBar } from '../../components/ui';
+import { Icon } from '../../components/Icon';
 import { colors, radii, spacing } from '../../theme';
 import { GOAL_TYPE_INFO, PERIOD_LABEL, formatDate } from './goalMeta';
 
@@ -30,7 +31,7 @@ export function GoalCard({ goal, onPress }: { goal: GoalDto; onPress: () => void
         opacity: pressed ? 0.85 : 1,
       })}>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm }}>
-        <AppText style={{ fontSize: 22, marginRight: spacing.sm }}>{GOAL_TYPE_INFO[goal.type].emoji}</AppText>
+        <Icon name={GOAL_TYPE_INFO[goal.type].icon} size={24} color={colors.primary} style={{ marginRight: spacing.sm }} />
         <View style={{ flex: 1 }}>
           <AppText variant="bodyBold" numberOfLines={2}>
             {goal.title}
@@ -43,7 +44,7 @@ export function GoalCard({ goal, onPress }: { goal: GoalDto; onPress: () => void
       </View>
       <ProgressBar value={goal.progress} />
       {goal.streak.current > 0 ? (
-        <AppText variant="caption" dim style={{ marginTop: spacing.xs }}>{`🔥 seria ${goal.streak.current} (rekord ${goal.streak.longest})`}</AppText>
+        <IconLabel icon="flame" variant="caption" dim size={14} style={{ marginTop: spacing.xs }}>{`seria ${goal.streak.current} (rekord ${goal.streak.longest})`}</IconLabel>
       ) : null}
     </Pressable>
   );

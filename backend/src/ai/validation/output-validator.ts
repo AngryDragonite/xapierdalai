@@ -125,3 +125,23 @@ export function cleanModelText(text: string): string {
   if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith('„') && t.endsWith('”'))) t = t.slice(1, -1).trim();
   return t;
 }
+
+/**
+ * Over-long texts: keep whole leading sentences that fit in maxChars (the model often adds one sentence too many).
+ * Returns null when not even the first sentence fits or the cut would leave less than half of the limit.
+ */
+export function trimToSentences(text: string, maxChars: number): string | null {
+  const sentences = text.match(/[^.!?…]+(?:[.!?…]+["”»)]?|$)\s*/g) ?? [];
+  let out = '';
+  for (const s of sentences) {
+    if ((out + s).trim().length > maxChars) break;
+    out += s;
+  }
+  out = out.trim();
+  return out.length >= maxChars / 2 && out.length < text.trim().length ? out : null;
+}
+
+/** Validator reasons rewritten as retry feedback without numbers (numbers make the model count in its output). */
+export function feedbackFor(reasons: string[]): string {
+  return reasons.map((r) => (r.startsWith('too long') ? 'too long – write a clearly shorter text, at least one sentence less' : r)).join('; ');
+}

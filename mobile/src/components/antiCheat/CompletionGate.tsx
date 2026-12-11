@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Modal, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Modal, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Text } from '../Text';
 import { PROVISIONAL_DEFAULTS } from '../../shared';
 import { uuidv4 } from '../../api/uuid';
 import { useSession } from '../../state/session';

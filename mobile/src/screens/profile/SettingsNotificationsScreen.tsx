@@ -24,7 +24,7 @@ export default function SettingsNotificationsScreen() {
     const ok = await patch({ notificationsEnabled: enabled, dailyNotificationBudget: budget, notificationWindowStart: start, notificationWindowEnd: end, quietHours: quiet });
     if (ok && enabled) {
       const r = await registerForPush();
-      setPushStatus(r === 'registered' ? 'Powiadomienia push aktywne.' : r === 'denied' ? 'Brak zgody systemu na powiadomienia – włącz je w ustawieniach Androida.' : 'Push niedostępny (konfiguracja Firebase w toku).');
+      setPushStatus(r === 'registered' ? 'Powiadomienia push aktywne.' : r === 'denied' ? 'Brak zgody systemu na powiadomienia – włącz je w ustawieniach Androida.' : 'Nie udało się włączyć powiadomień push – spróbuj ponownie później.');
     }
   };
 

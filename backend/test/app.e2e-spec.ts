@@ -34,7 +34,7 @@ maybe('Auth + goals (e2e)', () => {
     const suffix = Date.now().toString(36);
     const reg = await request(app.getHttpServer())
       .post('/api/auth/register')
-      .send({ email: `e2e-${suffix}@example.com`, password: 'secret123', username: `e2e_${suffix}` })
+      .send({ email: `e2e-${suffix}@example.com`, password: 'secret123', username: `e2e_${suffix}`, age: 20, gender: 'OTHER' })
       .expect(201);
     const auth = { Authorization: `Bearer ${reg.body.accessToken}` };
     const goal = await request(app.getHttpServer()).post('/api/goals').set(auth).send({ title: 'Test', type: 'ONE_TIME' }).expect(201);

@@ -7,6 +7,8 @@ import { PROVISIONAL_DEFAULT_COUNTS_AS_DISTRACTION } from '../../state/provision
 import { AppText, Button, Field } from '../../components/ui';
 import { ErrorState } from '../../components/states';
 import { colors, radii, spacing } from '../../theme';
+import { Icon } from '../../components/Icon';
+import { AppIcon } from '../../components/AppIcon';
 
 /** Pick monitored apps (spec §10): launchable apps + suggested list; per app "counts as distraction". */
 export function MonitoredAppsEditor({ onSaved, saveLabel = 'Zapisz' }: { onSaved: (apps: MonitoredAppDto[]) => void; saveLabel?: string }) {
@@ -77,12 +79,10 @@ export function MonitoredAppsEditor({ onSaved, saveLabel = 'Zapisz' }: { onSaved
         return (
           <View key={a.packageName} style={{ backgroundColor: colors.surface, borderRadius: radii.md, padding: spacing.md, marginBottom: spacing.sm, borderWidth: 1, borderColor: sel ? colors.primary : colors.border }}>
             <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!sel }} accessibilityLabel={`Monitoruj ${a.label}`} onPress={() => toggle(a)} style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <AppText style={{ fontSize: 20, marginRight: spacing.md }}>{sel ? '☑️' : '⬜'}</AppText>
-              <View style={{ flex: 1 }}>
+              <Icon name={sel ? 'checkOn' : 'checkOff'} size={24} color={sel ? colors.primary : colors.textDim} style={{ marginRight: spacing.md }} />
+              <AppIcon packageName={a.packageName} label={a.label} size={36} />
+              <View style={{ flex: 1, marginLeft: spacing.md }}>
                 <AppText variant="bodyBold">{a.label}</AppText>
-                <AppText variant="caption" dim>
-                  {a.packageName}
-                </AppText>
               </View>
             </Pressable>
             {sel ? (

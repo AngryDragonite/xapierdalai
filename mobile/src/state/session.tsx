@@ -1,6 +1,16 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import type { AuthResponseDto, MeDto, UserProfileDto, UserSettingsDto } from '../shared';
+import type {
+  AuthResponseDto,
+  Gender,
+  MeDto,
+  PasswordResetConfirmDto,
+  PasswordResetRequestDto,
+  RegisterRequestDto,
+  UserProfileDto,
+  UserSettingsDto,
+} from '../shared';
+import { setCensorshipForced } from './censorship';
 import { ApiError, api, describeError, getRefreshToken, hasStoredSession, setAuthListener, setTokens } from '../api/client';
 import type { ReplayResult } from './outbox';
 import { CACHE_KEYS, cacheClear, cacheGet, cacheSet, outbox, replayOutbox as runReplay } from './storage';
@@ -28,7 +38,11 @@ export interface SessionValue {
   /** increments whenever queued ops were synced – screens may reload */
   syncVersion: number;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, username: string) => Promise<void>;
+  register: (email: string, password: string, username: string, age: number, gender: Gender) => Promise<void>;
+  /** "Nie pamiętam hasła" step 1 – e-mail with a 6-digit code (no error for unknown e-mails) */
+  requestPasswordReset: (email: string) => Promise<void>;
+  /** step 2 – code + new password; signs the user in */
+  confirmPasswordReset: (email: string, code: string, newPassword: string) => Promise<void>;
   updateSettings: (patch: Partial<UserSettingsDto>) => Promise<MeDto>;
   updateProfile: (patch: ProfilePatch) => Promise<MeDto>;
   deleteAccount: () => Promise<void>;
@@ -51,6 +65,8 @@ export const SessionContext = createContext<SessionValue>({
   syncVersion: 0,
   login: notReady,
   register: notReady,
+  requestPasswordReset: notReady,
+  confirmPasswordReset: notReady,
   updateSettings: notReady,
   updateProfile: notReady,
   deleteAccount: notReady,
@@ -192,12 +208,33 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   );
 
   const register = useCallback(
-    async (email: string, password: string, username: string) => {
+    async (email: string, password: string, username: string, age: number, gender: Gender) => {
       await clearLocal();
-      await onAuth(await api.post<AuthResponseDto>('/auth/register', { email, password, username }));
+      const body: RegisterRequestDto = { email, password, username, age, gender };
+      await onAuth(await api.post<AuthResponseDto>('/auth/register', body));
     },
     [onAuth, clearLocal],
   );
+
+  const requestPasswordReset = useCallback(async (email: string) => {
+    const body: PasswordResetRequestDto = { email };
+    await api.post<void>('/auth/password-reset/request', body);
+  }, []);
+
+  const confirmPasswordReset = useCallback(
+    async (email: string, code: string, newPassword: string) => {
+      await clearLocal();
+      const body: PasswordResetConfirmDto = { email, code, newPassword };
+      await onAuth(await api.post<AuthResponseDto>('/auth/password-reset/confirm', body));
+    },
+    [onAuth, clearLocal],
+  );
+
+  // accounts under 18 always see censored texts (TODO 8)
+  const isMinor = !!me?.profile.isMinor;
+  useEffect(() => {
+    setCensorshipForced(isMinor);
+  }, [isMinor]);
 
   const signOut = useCallback(async () => {
     const refreshToken = await getRefreshToken();
@@ -248,13 +285,15 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       syncVersion,
       login,
       register,
+      requestPasswordReset,
+      confirmPasswordReset,
       updateSettings,
       updateProfile,
       deleteAccount,
       replayOutbox,
       setMe,
     }),
-    [me, refreshMe, signOut, status, offline, bootError, pendingOps, syncVersion, login, register, updateSettings, updateProfile, deleteAccount, replayOutbox, setMe],
+    [me, refreshMe, signOut, status, offline, bootError, pendingOps, syncVersion, login, register, requestPasswordReset, confirmPasswordReset, updateSettings, updateProfile, deleteAccount, replayOutbox, setMe],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

@@ -10,6 +10,17 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
 enum Personality {
   GRANDMA
   TRAINER
@@ -73,13 +84,22 @@ model User {
   passwordHash        String
   username            String    @unique
   avatar              String?
-  /// TODO(spec §4/§21): age policy undecided – stored for later gating of strong roasts
+  /// unused (superseded by declaredAge)
   birthYear           Int?
+  /// age in full years declared at registration (only the number is asked); null = account from before age was asked
+  declaredAge         Int?
+  declaredAgeAt       DateTime?
+  gender              Gender?
   onboardingCompleted Boolean   @default(false)
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
   /// soft-delete marker while async purge runs (spec §21 account deletion)
   deletedAt           DateTime?
+  /// USER by default; ADMIN unlocks /api/admin/* (granted with `npm run admin:grant -- <email>`)
+  role                UserRole  @default(USER)
+  /// set by an admin: login/refresh refused, sessions revoked
+  bannedAt            DateTime?
+  bannedReason        String?
 
   settings       UserSettings?
   stats          UserStats?
@@ -97,6 +117,21 @@ model User {
   aiMessages     AiMessage[]
   anomalies      AnomalyFlag[]
   idempotency    IdempotencyRecord[]
+  passwordResetCodes PasswordResetCode[]
+}
+
+/// 6-digit e-mail code for "forgot password". Only the bcrypt hash is stored; single use, short-lived.
+model PasswordResetCode {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int       @default(0)
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
 }
 
 model UserSettings {
@@ -271,6 +306,8 @@ model UserStats {
   legendaryPraiseAt       DateTime?
   legendaryPraisePersonality Personality?
   legendaryPraiseMessage  String?
+  /// true after an admin sent the praise; the app shows the modal once and acks (POST /gamification/legendary/ack)
+  legendaryPraisePending  Boolean   @default(false)
   updatedAt               DateTime  @updatedAt
 }
 
@@ -543,11 +580,31 @@ model WeeklyTitle {
 // ───────────────────────── Moderation
 
 model ContentReport {
-  id         String   @id @default(uuid())
+  id         String    @id @default(uuid())
   reporterId String
   targetType String
   targetId   String
   reason     String
-  status     String   @default("OPEN")
+  /// OPEN | DISMISSED | ACTIONED
+  status     String    @default("OPEN")
+  createdAt  DateTime  @default(now())
+  resolvedAt DateTime?
+  resolvedBy String?
+  resolution String?
+
+  @@index([status, createdAt])
+}
+
+/// Every admin action (who, what, to whom, when) – admin panel, spec §21.
+model AdminAuditLog {
+  id         String   @id @default(uuid())
+  adminId    String
+  action     String
+  targetType String
+  targetId   String?
+  details    Json?
   createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([targetType, targetId])
 }

@@ -12,13 +12,15 @@ original result with `duplicate: true`.
 ## Auth & account — owner: backend-core
 | Method | Path | Body | Response |
 |---|---|---|---|
-| POST | /auth/register **public** | `{email, password, username}` | `AuthResponseDto` |
+| POST | /auth/register **public** | `RegisterRequestDto` `{email, password, username, age, gender}` – age < 16 → 400 `AGE_TOO_LOW`; gender `MALE`/`FEMALE`/`OTHER` | `AuthResponseDto` (`profile.age`, `profile.isMinor`, `profile.gender`) |
 | POST | /auth/login **public** | `{email, password}` | `AuthResponseDto` |
 | POST | /auth/refresh **public** | `{refreshToken}` | `AuthResponseDto` |
 | POST | /auth/logout | `{refreshToken}` | 204 |
+| POST | /auth/password-reset/request **public** | `PasswordResetRequestDto` `{email}` – 6-digit code by e-mail (max 3/h per account) | 204 (also for unknown e-mails) |
+| POST | /auth/password-reset/confirm **public** | `PasswordResetConfirmDto` `{email, code, newPassword}` – wrong/expired → 400 `RESET_CODE_INVALID` (5 tries per code) | `AuthResponseDto` (all old sessions revoked) |
 | GET | /me | – | `MeDto` |
 | PATCH | /me/profile | `{username?, avatar?, onboardingCompleted?}` | `MeDto` |
-| PATCH | /me/settings | `Partial<UserSettingsDto>` | `MeDto` |
+| PATCH | /me/settings | `Partial<UserSettingsDto>` – < 18 lat i roastLevel > 2 → 400 `ROAST_LEVEL_MINOR` | `MeDto` |
 | POST | /me/device-tokens | `{token, platform}` | 204 |
 | DELETE | /me | – | 204 (deletes account + data, spec §21) |
 | GET | /me/export | – | JSON of user data (TODO: format) |

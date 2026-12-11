@@ -96,6 +96,36 @@ export class NotificationsService {
     }
   }
 
+  /**
+   * Admin panel: generate an AI notification for `trigger` right now and push it, bypassing the daily
+   * budget, notification window and dedupe (the message is stored like any other and visible in-app).
+   */
+  async sendAdminAiNotification(userId: string, trigger: NotificationTrigger): Promise<{ title: string; body: string; delivered: number; isFallback: boolean } | null> {
+    const now = new Date();
+    const content = await this.generateFor(userId, trigger, null, now);
+    if (!content) return null;
+    const row = await this.prisma.aiMessage.create({
+      data: {
+        userId,
+        kind: 'NOTIFICATION',
+        trigger,
+        personality: content.personality,
+        roastLevel: content.roastLevel,
+        content: content.text,
+        model: content.model,
+        isFallback: content.isFallback,
+        scheduledFor: now,
+        sentAt: now,
+        budgetDayKey: null,
+        promptTokens: content.inputTokens,
+        outputTokens: content.outputTokens,
+      },
+    });
+    const title = PROVISIONAL_PUSH_TITLE[row.personality as Personality] ?? 'XapierdalAI';
+    const delivered = await this.push.sendToUser(userId, title, row.content, { type: 'AI_NOTIFICATION', messageId: row.id, trigger });
+    return { title, body: row.content, delivered, isFallback: content.isFallback };
+  }
+
   // ───────────────────────── events
 
   private async withUserLock<T>(userId: string, fn: () => Promise<T>): Promise<T> {
@@ -207,6 +237,7 @@ export class NotificationsService {
       trigger,
       facts: ctx.facts as unknown as Facts,
       forbiddenStrings: ctx.forbiddenStrings,
+      gender: ctx.profile.gender,
     });
     return { text: gen.content, model: gen.model, isFallback: gen.isFallback, inputTokens: gen.inputTokens, outputTokens: gen.outputTokens, personality: ctx.profile.personality, roastLevel: ctx.profile.roastLevel };
   }
@@ -333,6 +364,7 @@ export class NotificationsService {
       trigger,
       facts: ctx.facts as unknown as Facts,
       forbiddenStrings: ctx.forbiddenStrings,
+      gender: ctx.profile.gender,
     });
     const row = await this.prisma.aiMessage.update({
       where: { id: slot.id },

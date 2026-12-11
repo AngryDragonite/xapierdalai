@@ -1,7 +1,8 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { Image, type ImageSourcePropType, View } from 'react-native';
+import { Text } from './Text';
 import type { CharacterMood, Personality } from '../shared';
-import { CHARACTER_EMOJI, MOOD_EMOJI, colors, personalityColors } from '../theme';
+import { colors, personalityColors } from '../theme';
 import { PERSONALITY_INFO } from '../copy';
 
 const MOOD_LABEL: Record<CharacterMood, string> = {
@@ -11,7 +12,28 @@ const MOOD_LABEL: Record<CharacterMood, string> = {
   FURIOUS: 'wściekłość',
 };
 
-/** TODO(spec §7/§20): placeholder character – emoji + mood badge until final art & animations exist. */
+const ART: Record<Personality, Record<CharacterMood, ImageSourcePropType>> = {
+  GRANDMA: {
+    DISAPPOINTED: require('../assets/characters/grandma_disappointed.png'),
+    NEUTRAL: require('../assets/characters/grandma_neutral.png'),
+    GRUDGING_RESPECT: require('../assets/characters/grandma_grudging_respect.png'),
+    FURIOUS: require('../assets/characters/grandma_furious.png'),
+  },
+  TRAINER: {
+    DISAPPOINTED: require('../assets/characters/trainer_disappointed.png'),
+    NEUTRAL: require('../assets/characters/trainer_neutral.png'),
+    GRUDGING_RESPECT: require('../assets/characters/trainer_grudging_respect.png'),
+    FURIOUS: require('../assets/characters/trainer_furious.png'),
+  },
+  GENERAL: {
+    DISAPPOINTED: require('../assets/characters/general_disappointed.png'),
+    NEUTRAL: require('../assets/characters/general_neutral.png'),
+    GRUDGING_RESPECT: require('../assets/characters/general_grudging_respect.png'),
+    FURIOUS: require('../assets/characters/general_furious.png'),
+  },
+};
+
+/** Character portrait in a circle, framed in the personality's accent colour. Source sheets: assets-src/characters. */
 export function CharacterAvatar({ personality, mood = 'NEUTRAL', size = 72 }: { personality: Personality; mood?: CharacterMood; size?: number }) {
   return (
     <View
@@ -24,23 +46,9 @@ export function CharacterAvatar({ personality, mood = 'NEUTRAL', size = 72 }: { 
         backgroundColor: colors.surfaceAlt,
         borderWidth: 3,
         borderColor: personalityColors[personality],
-        alignItems: 'center',
-        justifyContent: 'center',
+        overflow: 'hidden',
       }}>
-      <Text style={{ fontSize: size * 0.5 }}>{CHARACTER_EMOJI[personality]}</Text>
-      <View
-        style={{
-          position: 'absolute',
-          right: -4,
-          bottom: -4,
-          backgroundColor: colors.surface,
-          borderRadius: size / 4,
-          padding: 2,
-          borderWidth: 1,
-          borderColor: colors.border,
-        }}>
-        <Text style={{ fontSize: size * 0.26 }}>{MOOD_EMOJI[mood]}</Text>
-      </View>
+      <Image source={ART[personality][mood]} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
     </View>
   );
 }

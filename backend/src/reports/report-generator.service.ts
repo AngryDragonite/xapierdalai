@@ -136,6 +136,7 @@ export class ReportGeneratorService {
           userId: m.userId,
           screenStatus: m.screen.status,
           totalMinutes: m.screen.totalMinutes,
+          distractionMinutes: m.screen.distractionMinutes,
           socialMinutes: m.screen.socialMinutes,
           metaMinutes: m.screen.metaMinutes,
           nightMinutes: m.screen.nightMinutes,

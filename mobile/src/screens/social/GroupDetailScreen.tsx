@@ -4,7 +4,8 @@
  * hidden details (INCOMPLETE_DATA / NOT_SHARED are shown as statuses, without numbers).
  */
 import React, { useState } from 'react';
-import { Alert, RefreshControl, ScrollView, Switch, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, Switch, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NavigationProp, RouteProp } from '@react-navigation/native';
 import { api } from '../../api/client';
@@ -22,6 +23,7 @@ import TauntModal from '../../features/TauntModal';
 import type { TauntTarget } from '../../features/TauntModal';
 import { Badge, Bar, Btn, Card, EmptyState, ErrorBox, LoadingView, Segmented, colors, s } from '../../features/ui';
 import { shareGroupInvite } from './SocialScreen';
+import { appAlert } from '../../components/Dialog';
 
 const RANKING_TYPES: RankingType[] = ['COMPLETION', 'XP', 'STREAK', 'SCREEN_TIME', 'IMPROVEMENT'];
 
@@ -60,7 +62,7 @@ export default function GroupDetailScreen() {
 
   const leave = () => {
     if (!g) return;
-    Alert.alert(copy.group.leave, copy.group.confirmLeave(g.name), [
+    appAlert(copy.group.leave, copy.group.confirmLeave(g.name), [
       { text: copy.common.cancel, style: 'cancel' },
       {
         text: copy.group.leave,
@@ -69,7 +71,7 @@ export default function GroupDetailScreen() {
           runBusy('leave', async () => {
             try {
               await api.post(`/groups/${groupId}/leave`);
-              Alert.alert(copy.group.leave, copy.group.left);
+              appAlert(copy.group.leave, copy.group.left);
               if (nav.canGoBack()) nav.goBack();
               else nav.navigate(ROUTES.Social, { section: 'groups' });
             } catch (e) {

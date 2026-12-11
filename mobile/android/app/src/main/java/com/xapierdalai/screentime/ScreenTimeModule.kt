@@ -6,6 +6,10 @@ import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.util.Base64
+import android.util.LruCache
 import android.net.Uri
 import android.os.Build
 import android.os.Process
@@ -17,6 +21,14 @@ import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.ReadableArray
 import com.facebook.react.module.annotations.ReactModule
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.TimeUnit
+import java.io.File
 import java.util.Calendar
 import java.util.concurrent.Executors
 
@@ -47,11 +59,16 @@ class ScreenTimeModule(private val ctx: ReactApplicationContext) : ReactContextB
   }
 
   private val executor = Executors.newSingleThreadExecutor()
+  /** icons are decoded off the usage executor so a long list never blocks a sync */
+  private val iconExecutor = Executors.newFixedThreadPool(2)
+  /** packageName@size@version → base64 PNG */
+  private val iconCache = LruCache<String, String>(300)
 
   override fun getName(): String = NAME
 
   override fun invalidate() {
     executor.shutdown()
+    iconExecutor.shutdown()
     super.invalidate()
   }
 
@@ -136,6 +153,90 @@ class ScreenTimeModule(private val ctx: ReactApplicationContext) : ReactContextB
       } catch (e: Exception) {
         promise.reject("E_LIST_APPS", e.message, e)
       }
+    }
+  }
+
+  /**
+   * Launcher icon of an installed app as a base64 PNG (no "data:" prefix), or null when the package
+   * is gone. Cached in memory and in cacheDir/app-icons, keyed by package + size + app version so an
+   * app update refreshes its icon.
+   */
+  @ReactMethod
+  fun getAppIcon(packageName: String, sizePx: Double, promise: Promise) {
+    iconExecutor.execute {
+      try {
+        val size = sizePx.toInt().coerceIn(16, 256)
+        val pm = ctx.packageManager
+        val info =
+            try {
+              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) pm.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0L))
+              else @Suppress("DEPRECATION") pm.getPackageInfo(packageName, 0)
+            } catch (_: PackageManager.NameNotFoundException) {
+              promise.resolve(null)
+              return@execute
+            }
+        val version = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
+        val key = "$packageName@$size@$version"
+        iconCache.get(key)?.let {
+          promise.resolve(it)
+          return@execute
+        }
+        val dir = File(ctx.cacheDir, "app-icons").apply { mkdirs() }
+        val file = File(dir, key.replace(Regex("[^A-Za-z0-9._@-]"), "_") + ".b64")
+        if (file.exists()) {
+          val cached = file.readText()
+          iconCache.put(key, cached)
+          promise.resolve(cached)
+          return@execute
+        }
+        val drawable = pm.getApplicationIcon(packageName)
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        drawable.setBounds(0, 0, size, size)
+        drawable.draw(Canvas(bmp))
+        val out = ByteArrayOutputStream()
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+        bmp.recycle()
+        val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+        iconCache.put(key, b64)
+        try {
+          file.writeText(b64)
+        } catch (_: Exception) {
+          /* disk cache is best-effort */
+        }
+        promise.resolve(b64)
+      } catch (e: Exception) {
+        promise.reject("E_APP_ICON", e.message, e)
+      }
+    }
+  }
+
+  // ───────────────────────── background sync
+
+  /** Periodic WorkManager job (OS minimum 15 min, may be deferred by battery saving). */
+  @ReactMethod
+  fun scheduleBackgroundSync(intervalMinutes: Double, promise: Promise) {
+    try {
+      val minutes = intervalMinutes.toLong().coerceAtLeast(15)
+      val request =
+          PeriodicWorkRequestBuilder<ScreenTimeSyncWorker>(minutes, TimeUnit.MINUTES)
+              .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+              .addTag("interval-$minutes")
+              .build()
+      // UPDATE keeps the schedule but applies a changed interval
+      WorkManager.getInstance(ctx).enqueueUniquePeriodicWork(ScreenTimeSyncWorker.UNIQUE_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
+      promise.resolve(null)
+    } catch (e: Exception) {
+      promise.reject("E_SCHEDULE_SYNC", e.message, e)
+    }
+  }
+
+  @ReactMethod
+  fun cancelBackgroundSync(promise: Promise) {
+    try {
+      WorkManager.getInstance(ctx).cancelUniqueWork(ScreenTimeSyncWorker.UNIQUE_NAME)
+      promise.resolve(null)
+    } catch (e: Exception) {
+      promise.reject("E_CANCEL_SYNC", e.message, e)
     }
   }
 

@@ -66,6 +66,12 @@ export interface UserProfileDto {
   legendaryPraiseUnlocked: boolean;
   onboardingCompleted: boolean;
   createdAt: string;
+  /** age declared at registration + full years since; null for accounts created before age was asked */
+  age: number | null;
+  /** age < ADULT_AGE → censorship mode is forced on and roast level is capped at MINOR_MAX_ROAST_LEVEL */
+  isMinor: boolean;
+  /** grammatical gender used by the AI texts; null for accounts created before it was asked */
+  gender: Gender | null;
 }
 
 export interface MeDto {
@@ -77,6 +83,39 @@ export interface AuthResponseDto {
   accessToken: string;
   refreshToken: string;
   user: MeDto;
+}
+
+/** Age rules (decided 2026-12-08): accounts from 16; 16–17 get censorship mode forced on. */
+export const MIN_REGISTRATION_AGE = 16;
+export const ADULT_AGE = 18;
+/** highest roast level available below ADULT_AGE */
+export const MINOR_MAX_ROAST_LEVEL: RoastLevel = 2;
+
+/** Only used for Polish grammatical forms in AI texts (zrobiłeś / zrobiłaś). OTHER = forms avoiding gender. */
+export type Gender = 'MALE' | 'FEMALE' | 'OTHER';
+export const GENDERS: Gender[] = ['MALE', 'FEMALE', 'OTHER'];
+export const GENDER_LABELS: Record<Gender, string> = { MALE: 'Mężczyzna', FEMALE: 'Kobieta', OTHER: 'Wolę nie podawać' };
+
+export interface RegisterRequestDto {
+  email: string;
+  password: string;
+  username: string;
+  /** declared age in full years (only the number is asked, no birth date) */
+  age: number;
+  gender: Gender;
+  timezone?: string;
+}
+
+/** Step 1: e-mail with a 6-digit code (always 204 – does not reveal whether the account exists). */
+export interface PasswordResetRequestDto {
+  email: string;
+}
+
+/** Step 2: code + new password → password changed, all sessions revoked, fresh tokens returned. */
+export interface PasswordResetConfirmDto {
+  email: string;
+  code: string;
+  newPassword: string;
 }
 
 // ───────────────────────── Goals (spec §6)
@@ -503,4 +542,155 @@ export interface ApiErrorDto {
   code: string;
   /** clear technical message – UI adds humor on top, never instead (spec §20) */
   message: string;
+}
+
+// ───────────────────────── Admin panel (/api/admin/*, role ADMIN)
+
+export type UserRole = 'USER' | 'ADMIN';
+
+export interface AdminUserListItemDto {
+  id: string;
+  email: string;
+  username: string;
+  avatar: string | null;
+  role: UserRole;
+  level: number;
+  xp: number;
+  createdAt: string;
+  bannedAt: string | null;
+  deletedAt: string | null;
+  onboardingCompleted: boolean;
+  activeGoals: number;
+  devices: number;
+}
+
+export interface AdminUserDetailDto extends AdminUserListItemDto {
+  bannedReason: string | null;
+  settings: UserSettingsDto | null;
+  legendaryPraiseAt: string | null;
+  groups: { id: string; name: string; role: string }[];
+  openReportsAgainst: number;
+  /** null = account created before age was asked */
+  age: number | null;
+  isMinor: boolean;
+  gender: Gender | null;
+}
+
+export interface AdminPasswordResetEmailResultDto {
+  /** address the reset code was sent to */
+  sentTo: string;
+}
+
+export interface AdminCreateUserDto {
+  email: string;
+  username: string;
+  /** omitted → a random temporary password is generated and returned once */
+  password?: string;
+}
+
+export interface AdminPasswordResetResultDto {
+  /** shown to the admin once; all sessions of the user are revoked */
+  temporaryPassword: string;
+}
+
+export interface AdminProgressEntryDto {
+  id: string;
+  kind: ProgressEntryKind;
+  value: number | null;
+  checkpointId: string | null;
+  occurredAt: string;
+  revertedAt: string | null;
+}
+
+export interface AdminGoalDetailDto {
+  goal: GoalDto;
+  recentProgress: AdminProgressEntryDto[];
+}
+
+export type AdminNotifyDto =
+  | { mode: 'AI'; trigger: NotificationTrigger }
+  | { mode: 'CUSTOM'; title: string; body: string };
+
+export interface AdminNotifyResultDto {
+  title: string;
+  body: string;
+  /** devices that accepted the push (0 = no device token or Firebase not configured) */
+  delivered: number;
+  devices: number;
+  isFallback: boolean;
+}
+
+export interface AdminLegendaryResultDto {
+  personality: Personality;
+  message: string;
+  delivered: number;
+}
+
+export interface AdminGroupListItemDto {
+  id: string;
+  name: string;
+  ownerId: string;
+  ownerUsername: string | null;
+  members: number;
+  createdAt: string;
+  lastReport: { id: string; periodStart: string; status: string; publishedAt: string | null } | null;
+}
+
+export interface AdminGenerateReportDto {
+  /** Monday YYYY-MM-DD; default: the current week (so far) */
+  weekStart?: string;
+}
+
+export interface AdminGenerateReportResultDto {
+  reportId: string;
+  weekStart: string;
+  result: 'PUBLISHED' | 'SKIPPED' | 'FAILED' | 'NO_MEMBERS';
+  status: string;
+}
+
+export type ContentReportStatus = 'OPEN' | 'DISMISSED' | 'ACTIONED';
+
+export interface AdminContentReportDto {
+  id: string;
+  targetType: ContentReportTarget;
+  targetId: string;
+  reason: string;
+  status: ContentReportStatus;
+  createdAt: string;
+  reporter: { id: string; username: string } | null;
+  /** user responsible for the content (taunt author, AI message recipient, reported user…) */
+  subjectUser: { id: string; username: string } | null;
+  /** text of the reported content for review (null when deleted) */
+  content: string | null;
+  contentMeta: Record<string, string | number | boolean | null>;
+  resolution: string | null;
+  resolvedAt: string | null;
+}
+
+export type AdminReportAction = 'DISMISS' | 'REMOVE_CONTENT' | 'WARN_USER' | 'BAN_USER';
+
+export interface AdminResolveReportDto {
+  action: AdminReportAction;
+  /** WARN_USER: push text; BAN_USER: ban reason */
+  note?: string;
+}
+
+export interface AdminAuditEntryDto {
+  id: string;
+  adminId: string;
+  adminUsername: string | null;
+  action: string;
+  targetType: string;
+  targetId: string | null;
+  details: unknown;
+  createdAt: string;
+}
+
+export interface AdminStatsDto {
+  users: number;
+  activeUsers7d: number;
+  bannedUsers: number;
+  groups: number;
+  openReports: number;
+  goals: number;
 }

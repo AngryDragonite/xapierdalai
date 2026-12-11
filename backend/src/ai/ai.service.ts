@@ -2,13 +2,13 @@ import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { AiMessage } from '@prisma/client';
 import { PrismaService } from '../common/prisma.service';
-import type { AiMessageDto, AiMessageKind, NotificationTrigger, Personality, RoastLevel } from '../shared';
-import { PROVISIONAL_COMMENT_CACHE_HOURS, PROVISIONAL_MAX_TOKENS, PROVISIONAL_SAMPLE_CACHE_MINUTES } from './ai.config';
+import type { AiMessageDto, AiMessageKind, Gender, NotificationTrigger, Personality, RoastLevel } from '../shared';
+import { ONBOARDING_SCENARIOS, PROVISIONAL_COMMENT_CACHE_HOURS, PROVISIONAL_MAX_TOKENS, PROVISIONAL_SAMPLE_CACHE_MINUTES } from './ai.config';
 import { AiContextBuilder, clampLevel } from './context/context-builder';
 import { pickFallback } from './fallbacks';
 import { buildSystemPrompt, buildUserPrompt, maxCharsFor } from './personas/prompt-builder';
 import { LlmRegistry } from './providers/llm-registry';
-import { cleanModelText, validateText } from './validation/output-validator';
+import { cleanModelText, feedbackFor, trimToSentences, validateText } from './validation/output-validator';
 
 export interface GenerateTextRequest {
   kind: AiMessageKind;
@@ -18,6 +18,8 @@ export interface GenerateTextRequest {
   /** the ONLY data the model sees */
   facts: Record<string, unknown>;
   forbiddenStrings?: string[];
+  /** addressee's grammatical gender (taunts: the target) */
+  gender?: Gender | null;
 }
 
 export interface GeneratedText {
@@ -69,7 +71,7 @@ export class AiService {
       outputTokens: null,
     });
     try {
-      const system = buildSystemPrompt(req.personality, req.roastLevel, req.kind);
+      const system = buildSystemPrompt(req.personality, req.roastLevel, req.kind, req.gender ?? null);
       let feedback: string | undefined;
       let inTok = 0;
       let outTok = 0;
@@ -82,14 +84,15 @@ export class AiService {
         inTok += res.inputTokens;
         outTok += res.outputTokens;
         const text = cleanModelText(res.text);
-        const v = validateText(text, {
-          roastLevel: req.roastLevel,
-          maxChars: maxCharsFor(req.kind),
-          facts: req.facts,
-          forbiddenStrings: req.forbiddenStrings,
-        });
+        const opts = { roastLevel: req.roastLevel, maxChars: maxCharsFor(req.kind), facts: req.facts, forbiddenStrings: req.forbiddenStrings };
+        const v = validateText(text, opts);
         if (v.ok) return { content: text, isFallback: false, model: res.model, inputTokens: inTok, outputTokens: outTok };
-        feedback = v.reasons.join('; ');
+        // only too long → keep the leading whole sentences if they pass on their own (cheaper than regenerating)
+        const trimmed = v.reasons.every((r) => r.startsWith('too long')) ? trimToSentences(text, opts.maxChars) : null;
+        if (trimmed && validateText(trimmed, opts).ok) {
+          return { content: trimmed, isFallback: false, model: res.model, inputTokens: inTok, outputTokens: outTok };
+        }
+        feedback = feedbackFor(v.reasons);
         this.log.warn(`AI output rejected (${req.kind}, attempt ${attempt + 1}): ${feedback}`);
       }
       return { ...fallback(), inputTokens: inTok, outputTokens: outTok };
@@ -135,6 +138,7 @@ export class AiService {
         trigger: null,
         facts,
         forbiddenStrings: ctx.forbiddenStrings,
+        gender: profile.gender,
       });
       const saved = await this.prisma.aiMessage.create({
         data: {
@@ -163,7 +167,8 @@ export class AiService {
       const key = `${personality}:${level}`;
       const hit = this.sampleCache.get(key);
       if (hit && Date.now() - hit.at < PROVISIONAL_SAMPLE_CACHE_MINUTES * 60_000) return hit.dto;
-      const gen = await this.generateText({ kind: 'ONBOARDING_SAMPLE', personality, roastLevel: level, trigger: null, facts: {} });
+      const scenario = ONBOARDING_SCENARIOS[Math.floor(Math.random() * ONBOARDING_SCENARIOS.length)];
+      const gen = await this.generateText({ kind: 'ONBOARDING_SAMPLE', personality, roastLevel: level, trigger: null, facts: { scenario } });
       const dto: AiMessageDto = {
         id: randomUUID(),
         kind: 'ONBOARDING_SAMPLE',
@@ -198,6 +203,7 @@ export class AiService {
         roastLevel: level,
         trigger: null,
         facts: { target: sharedFacts },
+        gender: to.gender,
       });
       if (gen.isFallback) return null;
       await this.prisma.aiMessage.create({

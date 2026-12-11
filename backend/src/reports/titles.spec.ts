@@ -2,7 +2,8 @@ import { computeWeeklyTitles, TitleInput } from './titles';
 
 const t = (over: Partial<TitleInput> & { userId: string }): TitleInput => ({
   screenStatus: 'COMPLETE',
-  totalMinutes: 300,
+  totalMinutes: 600,
+  distractionMinutes: 500,
   socialMinutes: 200,
   metaMinutes: 100,
   nightMinutes: 40,
@@ -17,31 +18,52 @@ const codes = (res: { userId: string; code: string }[], uid: string) => res.filt
 describe('weekly titles', () => {
   it('awards screen-time titles only among members with complete data; DIGITAL_MONK never for missing data', () => {
     const res = computeWeeklyTitles([
-      t({ userId: 'a', totalMinutes: 900, socialMinutes: 700, nightMinutes: 200 }),
-      t({ userId: 'b', totalMinutes: 200, socialMinutes: 100, nightMinutes: 10 }),
-      t({ userId: 'missing', screenStatus: 'MISSING', totalMinutes: 0, socialMinutes: 0, metaMinutes: 0, nightMinutes: 0 }),
-      t({ userId: 'partial', screenStatus: 'PARTIAL', totalMinutes: 5, socialMinutes: 5, metaMinutes: 0, nightMinutes: 0 }),
+      t({ userId: 'a', distractionMinutes: 900, socialMinutes: 700, nightMinutes: 200 }),
+      t({ userId: 'b', distractionMinutes: 200, socialMinutes: 100, nightMinutes: 10 }),
+      t({ userId: 'missing', screenStatus: 'MISSING', distractionMinutes: 0, socialMinutes: 0, metaMinutes: 0, nightMinutes: 0 }),
+      t({ userId: 'partial', screenStatus: 'PARTIAL', distractionMinutes: 5, socialMinutes: 5, metaMinutes: 0, nightMinutes: 0 }),
     ]);
-    expect(codes(res, 'a')).toEqual(expect.arrayContaining(['BRAINROT_KING', 'NIGHT_SCROLLER', 'SCROLL_CEO']));
-    expect(codes(res, 'b')).toContain('DIGITAL_MONK');
+    expect(codes(res, 'a')).toEqual(['BRAINROT_KING']);
+    expect(codes(res, 'b')).toEqual(['DIGITAL_MONK']);
     for (const uid of ['missing', 'partial']) {
       expect(codes(res, uid).filter((c) => ['DIGITAL_MONK', 'BRAINROT_KING', 'SCROLL_CEO', 'NIGHT_SCROLLER', 'META_EMPLOYEE'].includes(c))).toEqual([]);
     }
   });
 
-  it('gives no comparative screen-time titles when fewer than 2 members have complete data', () => {
-    const res = computeWeeklyTitles([t({ userId: 'a', totalMinutes: 900 }), t({ userId: 'b', screenStatus: 'MISSING', totalMinutes: 0 })]);
-    expect(res.filter((r) => ['DIGITAL_MONK', 'SCROLL_CEO'].includes(r.code))).toEqual([]);
+  it('gives every member at most one title, by priority', () => {
+    const res = computeWeeklyTitles([
+      t({ userId: 'fall', completionPercent: 20, prevCompletionPercent: 80, activityCount: 1, postponedCount: 3, distractionMinutes: 1500, socialMinutes: 900, nightMinutes: 300 }),
+      t({ userId: 'other', distractionMinutes: 600 }),
+    ]);
+    expect(codes(res, 'fall')).toEqual(['EMPIRE_FALL']);
+    expect(new Set(res.map((r) => r.userId)).size).toBe(res.length);
   });
 
-  it('trend, machine, ghost and excuse titles', () => {
+  it('DIGITAL_MONK has a fixed threshold – being the least bad is not enough', () => {
+    const res = computeWeeklyTitles([t({ userId: 'a', distractionMinutes: 2000 }), t({ userId: 'b', distractionMinutes: 939 })]);
+    expect(res.find((r) => r.code === 'DIGITAL_MONK')).toBeUndefined();
+  });
+
+  it('positive titles use fixed thresholds and can go to several members', () => {
     const res = computeWeeklyTitles([
-      t({ userId: 'fall', completionPercent: 20, prevCompletionPercent: 80, activityCount: 1, postponedCount: 3 }),
-      t({ userId: 'rise', completionPercent: 90, prevCompletionPercent: 30, activityCount: 9 }),
-      t({ userId: 'flat', completionPercent: 50, prevCompletionPercent: null, activityCount: 5 }),
+      t({ userId: 'm1', completionPercent: 95, prevCompletionPercent: 90 }),
+      t({ userId: 'm2', completionPercent: 85, prevCompletionPercent: 85 }),
+      t({ userId: 'rise', completionPercent: 70, prevCompletionPercent: 30 }),
     ]);
-    expect(codes(res, 'fall')).toEqual(expect.arrayContaining(['EMPIRE_FALL', 'GHOST', 'EXCUSE_MINISTER']));
-    expect(codes(res, 'rise')).toEqual(expect.arrayContaining(['REDEMPTION_ARC', 'MACHINE']));
+    expect(codes(res, 'm1')).toEqual(['MACHINE']);
+    expect(codes(res, 'm2')).toEqual(['MACHINE']);
+    expect(codes(res, 'rise')).toEqual(['REDEMPTION_ARC']);
+  });
+
+  it('trend, ghost and excuse titles', () => {
+    const res = computeWeeklyTitles([
+      t({ userId: 'fall', completionPercent: 20, prevCompletionPercent: 80, activityCount: 4 }),
+      t({ userId: 'ghost', activityCount: 1 }),
+      t({ userId: 'excuse', postponedCount: 2, activityCount: 5 }),
+    ]);
+    expect(codes(res, 'fall')).toEqual(['EMPIRE_FALL']);
+    expect(codes(res, 'ghost')).toEqual(['GHOST']);
+    expect(codes(res, 'excuse')).toEqual(['EXCUSE_MINISTER']);
   });
 
   it('does not award when everyone is tied or below thresholds', () => {

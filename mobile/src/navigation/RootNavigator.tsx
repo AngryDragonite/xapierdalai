@@ -1,18 +1,22 @@
 import React, { useEffect, useRef } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { DarkTheme, NavigationContainer, createNavigationContainerRef, type Theme } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createNativeStackNavigator, type NativeStackNavigationOptions } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSession } from '../state/session';
-import { startScreenTimeAutoSync } from '../state/screenTime';
+import { setBackgroundSyncEnabled, startScreenTimeAutoSync } from '../state/screenTime';
+import { listenForTokenRefresh, registerForPush } from '../state/push';
 import { colors } from '../theme';
 import { AppText, Button, Screen } from '../components/ui';
 import { ErrorState, LoadingState } from '../components/states';
 import type { AuthStackParamList, MainTabParamList, OnboardingStackParamList, RootStackParamList } from './types';
+import { Icon, type IconName } from '../components/Icon';
+import { AppHeader } from '../components/AppHeader';
 
 // auth + onboarding
 import IntroScreen from '../screens/onboarding/IntroScreen';
 import AuthScreen from '../screens/auth/AuthScreen';
+import ForgotPasswordScreen from '../screens/auth/ForgotPasswordScreen';
 import ProfileSetupScreen from '../screens/onboarding/ProfileSetupScreen';
 import PersonalityScreen from '../screens/onboarding/PersonalityScreen';
 import RoastLevelScreen from '../screens/onboarding/RoastLevelScreen';
@@ -52,20 +56,19 @@ const navTheme: Theme = {
   colors: { ...DarkTheme.colors, primary: colors.primary, background: colors.bg, card: colors.surface, text: colors.text, border: colors.border, notification: colors.primary },
 };
 
-const stackOptions = {
-  headerStyle: { backgroundColor: colors.surface },
-  headerTintColor: colors.text,
+const stackOptions: NativeStackNavigationOptions = {
+  header: props => <AppHeader {...props} />,
   contentStyle: { backgroundColor: colors.bg },
-} as const;
+};
 
-/** TODO(spec §5): final bottom navigation (tabs, order, icons) undecided – emoji placeholders. */
-const TAB_ICON: Record<keyof MainTabParamList, string> = {
-  Dashboard: '🏠',
-  Goals: '🎯',
-  ScreenTime: '📱',
-  Social: '👥',
-  Reports: '💀',
-  Profile: '👤',
+/** TODO(spec §5): final bottom navigation (tabs, order) undecided. */
+const TAB_ICON: Record<keyof MainTabParamList, IconName> = {
+  Dashboard: 'home',
+  Goals: 'target',
+  ScreenTime: 'phone',
+  Social: 'users',
+  Reports: 'skull',
+  Profile: 'user',
 };
 
 function MainTabs() {
@@ -77,7 +80,7 @@ function MainTabs() {
         tabBarInactiveTintColor: colors.textDim,
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
         tabBarLabelStyle: { fontSize: 10, fontWeight: '700' },
-        tabBarIcon: ({ focused }) => <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.6 }}>{TAB_ICON[route.name]}</Text>,
+        tabBarIcon: ({ color }) => <Icon name={TAB_ICON[route.name]} size={22} color={color} />,
       })}>
       <Tab.Screen name="Dashboard" component={DashboardScreen} options={{ title: 'Dashboard' }} />
       <Tab.Screen name="Goals" component={GoalsScreen} options={{ title: 'Cele' }} />
@@ -95,6 +98,11 @@ function MainStack() {
   consent.current = me?.settings.trackingConsent;
   // mobile-features: foreground screen-time auto sync while logged in
   useEffect(() => startScreenTimeAutoSync(() => consent.current), []);
+  // background sync (Android WorkManager) only while tracking consent is on
+  const trackingConsent = !!me?.settings.trackingConsent;
+  useEffect(() => {
+    setBackgroundSyncEnabled(trackingConsent);
+  }, [trackingConsent]);
 
   return (
     <RootStack.Navigator screenOptions={stackOptions}>
@@ -117,6 +125,7 @@ function AuthFlow() {
     <AuthStack.Navigator screenOptions={{ ...stackOptions, headerShown: false }}>
       <AuthStack.Screen name="Intro" component={IntroScreen} />
       <AuthStack.Screen name="Auth" component={AuthScreen} />
+      <AuthStack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
     </AuthStack.Navigator>
   );
 }
@@ -155,6 +164,15 @@ export function RootNavigator() {
   const pushUnsub = useRef<(() => void) | null>(null);
 
   useEffect(() => () => pushUnsub.current?.(), []);
+
+  // Register the FCM token on every signed-in start (accounts created before Firebase was set up never registered).
+  const pushEnabled = status === 'ready' && me?.settings?.notificationsEnabled !== false;
+  const userId = me?.profile.id;
+  useEffect(() => {
+    if (!pushEnabled || !userId) return;
+    registerForPush().catch(() => undefined);
+    return listenForTokenRefresh();
+  }, [pushEnabled, userId]);
 
   const onReady = () => {
     if (pushUnsub.current) return;

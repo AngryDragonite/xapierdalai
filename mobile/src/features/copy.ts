@@ -4,7 +4,7 @@
  * Kept at roast level ~2 (no profanity) because these are generic UI strings, not AI roasts.
  * TODO(spec §20): make dependent on personality/roast level once mobile-core's copy system exists.
  */
-import { ApiError } from '../api/client';
+import { ApiError, describeError as describeApiError } from '../api/client';
 import type { DataCompleteness, ReactionType, RankingType, WeeklyReportDto } from '../shared';
 
 export const copy = {
@@ -25,15 +25,13 @@ export const copy = {
     notFound: 'Tego tu nie ma. Jak Twojej motywacji.',
     forbidden: 'Nie masz do tego dostępu. Nawet ja się nie wtrącam.',
     generic: 'Coś poszło nie tak. Tym razem to nie Twoja wina. Chyba.',
-    technical: (code: string, status: number, message: string) =>
-      `Szczegóły: ${code}${status ? ` (HTTP ${status})` : ''} – ${message}`,
   },
   screenTime: {
     title: 'Screen Time',
     ranges: { DAY: 'Dzień', WEEK: 'Tydzień', MONTH: 'Miesiąc' } as Record<'DAY' | 'WEEK' | 'MONTH', string>,
     total: 'Łącznie',
     previous: 'Poprzedni okres',
-    noPrevious: 'Brak danych z poprzedniego okresu do porównania.',
+    noPrevious: 'Z poprzedniego okresu nic nie mam. Brak danych – czy może brak chęci do roboty?',
     better: (pct: number) => `${pct}% mniej niż poprzednio. Podejrzane, ale niech będzie.`,
     worse: (pct: number) => `${pct}% więcej niż poprzednio. Kciuk na siłowni, mózg na urlopie.`,
     same: 'Tyle samo co poprzednio. Stabilność godna lepszej sprawy.',
@@ -56,7 +54,6 @@ export const copy = {
     syncNoConsent: 'Tracking wyłączony w ustawieniach prywatności – nic nie wysyłam.',
     syncUnsupported: 'Screen time działa na razie tylko na Androidzie.',
     aiComment: 'Komentarz AI',
-    aiFallback: 'Tekst zastępczy – to nie jest analiza Twoich danych.',
     permissionTitle: 'Brak dostępu do statystyk użycia',
     permissionBody:
       'Bez tego nie wiem, ile scrollujesz. Android wymaga ręcznego włączenia „Dostęp do danych o użyciu” dla XapierdalAI. Czytam tylko czasy użycia aplikacji – nigdy treści ani wiadomości.',
@@ -188,8 +185,9 @@ export const copy = {
   },
 };
 
-/** Human message for any error: humor line + technical details (spec §20). */
+/** Human message for any error: humor line + readable explanation (TODO 6: codes only in the logs). */
 export function describeError(e: unknown): { headline: string; details: string } {
+  const details = describeApiError(e);
   if (e instanceof ApiError) {
     const headline = e.isNetwork
       ? copy.errors.network
@@ -200,8 +198,7 @@ export function describeError(e: unknown): { headline: string; details: string }
           : e.status === 403
             ? copy.errors.forbidden
             : copy.errors.generic;
-    return { headline, details: copy.errors.technical(e.code, e.status, e.message) };
+    return { headline, details };
   }
-  const msg = e instanceof Error ? e.message : String(e);
-  return { headline: copy.errors.generic, details: copy.errors.technical('CLIENT_ERROR', 0, msg) };
+  return { headline: copy.errors.generic, details };
 }

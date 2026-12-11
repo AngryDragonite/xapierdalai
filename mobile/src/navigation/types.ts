@@ -3,6 +3,7 @@ import type { NavigatorScreenParams } from '@react-navigation/native';
 export type AuthStackParamList = {
   Intro: undefined;
   Auth: { mode?: 'login' | 'register' } | undefined;
+  ForgotPassword: { email?: string } | undefined;
 };
 
 export type OnboardingStackParamList = {

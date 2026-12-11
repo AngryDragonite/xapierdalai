@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, RefreshControl, View } from 'react-native';
+import { Pressable, RefreshControl, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import type { GoalCycleDto, GoalDto, GoalStatus, ProgressEntryDto, ProgressEntryKind } from '../../shared';
 import { api, describeError } from '../../api/client';
 import { useApiQuery } from '../../api/useApiQuery';
-import { AppText, Button, Card, Field, ProgressBar, Screen, SectionTitle } from '../../components/ui';
+import { AppText, Button, Card, Field, IconLabel, ProgressBar, Screen, SectionTitle } from '../../components/ui';
+import { Icon } from '../../components/Icon';
 import { ErrorState, LoadingState, OfflineBanner } from '../../components/states';
 import { cachedTodayStats, useProgressAction } from '../../components/useProgressAction';
 import type { ProgressAction } from '../../state/progress';
@@ -15,6 +16,7 @@ import type { RootStackParamList } from '../../navigation/types';
 import { colors, spacing } from '../../theme';
 import { goalSubtitle } from './GoalCard';
 import { PERIOD_LABEL, STATUS_LABEL, VISIBILITY_INFO, WEEKDAYS, formatDate, localDate } from './goalMeta';
+import { appAlert } from '../../components/Dialog';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'GoalDetail'>;
 
@@ -65,7 +67,7 @@ export default function GoalDetailScreen({ route, navigation }: Props) {
     try {
       await fn();
     } catch (e) {
-      Alert.alert('Nie udało się', describeError(e));
+      appAlert('Nie udało się', describeError(e));
     } finally {
       setBusy(null);
     }
@@ -78,13 +80,13 @@ export default function GoalDetailScreen({ route, navigation }: Props) {
     });
 
   const confirmArchive = () =>
-    Alert.alert('Archiwizować cel?', 'Cel zniknie z aktywnych. Historia i statystyki zostaną.', [
+    appAlert('Archiwizować cel?', 'Cel zniknie z aktywnych. Historia i statystyki zostaną.', [
       { text: 'Anuluj', style: 'cancel' },
       { text: 'Archiwizuj', onPress: () => setStatus('ARCHIVED') },
     ]);
 
   const confirmDelete = () =>
-    Alert.alert('Usunąć cel?', 'Cel zniknie z listy. Tej operacji nie cofniesz z poziomu aplikacji.', [
+    appAlert('Usunąć cel?', 'Cel zniknie z listy. Tej operacji nie cofniesz z poziomu aplikacji.', [
       { text: 'Anuluj', style: 'cancel' },
       {
         text: 'Usuń',
@@ -123,7 +125,7 @@ export default function GoalDetailScreen({ route, navigation }: Props) {
             {`Bieżący cykl ${formatDate(goal.currentCycle.periodStart)} – ${formatDate(goal.currentCycle.periodEnd)}: ${goal.currentCycle.achieved}/${goal.currentCycle.target}${goal.currentCycle.completed ? ' ✓' : ''}`}
           </AppText>
         ) : null}
-        <AppText variant="caption" dim style={{ marginTop: spacing.xs }}>{`🔥 seria ${goal.streak.current} · rekord ${goal.streak.longest}`}</AppText>
+        <IconLabel icon="flame" variant="caption" dim size={14} style={{ marginTop: spacing.xs }}>{`seria ${goal.streak.current} · rekord ${goal.streak.longest}`}</IconLabel>
         {goal.type === 'SCREEN_TIME_LIMIT' ? (
           <AppText variant="caption" dim style={{ marginTop: spacing.xs }}>
             Postęp liczony automatycznie z danych screen time (tylko gdy dane są kompletne).
@@ -175,7 +177,7 @@ export default function GoalDetailScreen({ route, navigation }: Props) {
                   accessibilityLabel={cp.title}
                   onPress={() => act(done ? { kind: 'uncompleteCheckpoint', goalId, checkpointId: cp.id } : { kind: 'completeCheckpoint', goalId, checkpointId: cp.id })}
                   style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.sm }}>
-                  <AppText style={{ fontSize: 22, marginRight: spacing.md }}>{done ? '✅' : '⬜'}</AppText>
+                  <Icon name={done ? 'checkOn' : 'checkOff'} size={24} color={done ? colors.success : colors.textDim} style={{ marginRight: spacing.md }} />
                   <AppText style={{ flex: 1, textDecorationLine: done ? 'line-through' : 'none' }} dim={done}>
                     {cp.title}
                   </AppText>
@@ -280,7 +282,7 @@ function RestDays({ goal }: { goal: GoalDto }) {
       else await api.put('/rest-days', { date, goalId: goal.id });
       await q.reload({ silent: true });
     } catch (e) {
-      Alert.alert('Nie udało się zmienić dnia odpoczynku', describeError(e));
+      appAlert('Nie udało się zmienić dnia odpoczynku', describeError(e));
     } finally {
       setBusy(null);
     }

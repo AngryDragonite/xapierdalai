@@ -104,7 +104,7 @@ export function GoalEditorForm({
           <SectionTitle>Typ celu</SectionTitle>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
             {GOAL_TYPES.map(gt => (
-              <Chip key={gt} label={`${GOAL_TYPE_INFO[gt].emoji} ${GOAL_TYPE_INFO[gt].label}`} selected={gt === type} onPress={() => setType(gt)} />
+              <Chip key={gt} icon={GOAL_TYPE_INFO[gt].icon} label={GOAL_TYPE_INFO[gt].label} selected={gt === type} onPress={() => setType(gt)} />
             ))}
           </View>
           <AppText variant="caption" dim>

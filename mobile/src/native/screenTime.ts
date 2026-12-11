@@ -11,11 +11,13 @@
  *
  * Android only. On iOS everything is a safe no-op – TODO(spec §24): full iOS screen time is out of scope.
  *
- * Background strategy (provisional, TODO(spec §10 "interwały")): sync on app start + every return to
- * foreground (throttled) + manual/pull-to-refresh. Android usage events are kept by the OS only for a
- * few days, so missed days are backfilled on the next sync while the OS still has them. Real periodic
- * background sync needs WorkManager (androidx.work + headless JS or native uploader) → requested in
- * docs/requests/mobile-features.md.
+ * Sync strategy (provisional, TODO(spec §10 "interwały")):
+ *  - foreground: on app start, every return to foreground, on entering the Screen Time tab and every
+ *    few minutes while the app is open (all throttled); listeners get notified so screens refresh;
+ *  - background: Android WorkManager (ScreenTimeSyncWorker) runs this same sync as the headless JS task
+ *    "ScreenTimeBackgroundSync" (registered in index.js), so token refresh stays in one place.
+ * Android usage events are kept by the OS only for a few days, so missed days are backfilled on the next
+ * sync while the OS still has them.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform } from 'react-native';
@@ -25,6 +27,8 @@ import type { MeDto, MonitoredAppDto, ScreenTimeUploadDto, DataCompleteness } fr
 import NativeScreenTime from './NativeScreenTime';
 import {
   PROVISIONAL_AUTO_SYNC_MIN_INTERVAL_MS,
+  PROVISIONAL_BACKGROUND_SYNC_INTERVAL_MIN,
+  PROVISIONAL_FOREGROUND_SYNC_INTERVAL_MS,
   PROVISIONAL_BACKFILL_DAYS,
   PROVISIONAL_OS_EVENT_RETENTION_DAYS,
   PROVISIONAL_SESSION_GAP_MS,
@@ -58,6 +62,25 @@ export async function openUsageAccessSettings(): Promise<void> {
 export async function listLaunchableApps(): Promise<{ packageName: string; label: string }[]> {
   if (!isScreenTimeSupported()) return [];
   return NativeScreenTime!.listLaunchableApps();
+}
+
+/** In-flight/finished icon lookups shared by every AppIcon on screen (JS-side cache over the native one). */
+const iconMemo = new Map<string, Promise<string | null>>();
+
+/** "data:image/png;base64,…" for an installed app's launcher icon, or null (iOS, jest, not installed). */
+export function getAppIconUri(packageName: string, sizePx = 96): Promise<string | null> {
+  const mod = NativeScreenTime;
+  if (!isScreenTimeSupported() || !mod || typeof mod.getAppIcon !== 'function') return Promise.resolve(null);
+  const key = `${packageName}@${sizePx}`;
+  let p = iconMemo.get(key);
+  if (!p) {
+    p = mod
+      .getAppIcon(packageName, sizePx)
+      .then(b64 => (b64 ? `data:image/png;base64,${b64}` : null))
+      .catch(() => null);
+    iconMemo.set(key, p);
+  }
+  return p;
 }
 
 // ───────────────────────── date helpers (local time)
@@ -131,6 +154,15 @@ export interface SyncOptions {
 
 let inFlight: Promise<SyncResult> | null = null;
 
+const syncListeners = new Set<(r: SyncResult) => void>();
+/** Called after every successful sync (manual, automatic or background-in-process). Returns unsubscribe. */
+export function onScreenTimeSynced(listener: (r: SyncResult) => void): () => void {
+  syncListeners.add(listener);
+  return () => {
+    syncListeners.delete(listener);
+  };
+}
+
 /** Contract function: collect + upload today and missing past days. Errors propagate (ApiError). */
 export async function syncScreenTimeNow(options?: SyncOptions): Promise<void> {
   await syncScreenTimeDetailed(options);
@@ -138,9 +170,15 @@ export async function syncScreenTimeNow(options?: SyncOptions): Promise<void> {
 
 export function syncScreenTimeDetailed(options: SyncOptions = {}): Promise<SyncResult> {
   if (!inFlight) {
-    inFlight = doSync(options).finally(() => {
-      inFlight = null;
-    });
+    inFlight = doSync(options)
+      .then(r => {
+        lastAutoSync = Date.now();
+        if (!r.skipped) syncListeners.forEach(l => l(r));
+        return r;
+      })
+      .finally(() => {
+        inFlight = null;
+      });
   }
   return inFlight;
 }
@@ -221,20 +259,81 @@ async function doSync(options: SyncOptions): Promise<SyncResult> {
  * Returns an unsubscribe function. mobile-core: call once after login (e.g. in the authed root).
  * `getConsent` lets the caller pass the current settings without an extra /me request.
  */
+let lastAutoSync = 0;
+let autoConsent: (() => boolean | undefined) | undefined;
+
+/**
+ * Throttled, silent sync (errors swallowed – the Screen Time screen shows errors on manual sync).
+ * Used by auto-sync triggers and by screens on focus.
+ */
+export function requestScreenTimeSync(getConsent: (() => boolean | undefined) | undefined = autoConsent): void {
+  if (!isScreenTimeSupported() || inFlight) return;
+  if (Date.now() - lastAutoSync < PROVISIONAL_AUTO_SYNC_MIN_INTERVAL_MS) return;
+  lastAutoSync = Date.now();
+  syncScreenTimeDetailed({ trackingConsent: getConsent?.() }).catch(() => {
+    lastAutoSync = 0;
+  });
+}
+
+/** Test helper. */
+export function __resetAutoSyncThrottle() {
+  lastAutoSync = 0;
+}
+
+/**
+ * Starts automatic foreground sync: immediately, on every return to foreground and periodically while
+ * the app stays open. Also (re)schedules the Android background worker. Returns an unsubscribe function.
+ * `getConsent` lets the caller pass the current settings without an extra /me request.
+ */
 export function startScreenTimeAutoSync(getConsent?: () => boolean | undefined): () => void {
   if (!isScreenTimeSupported()) return () => {};
-  let last = 0;
-  const run = () => {
-    if (Date.now() - last < PROVISIONAL_AUTO_SYNC_MIN_INTERVAL_MS) return;
-    last = Date.now();
-    syncScreenTimeDetailed({ trackingConsent: getConsent?.() }).catch(() => {
-      // Silent in background; the Screen Time screen shows errors on manual sync.
-      last = 0;
-    });
+  autoConsent = getConsent;
+  let timer: ReturnType<typeof setInterval> | null = null;
+  const startTimer = () => {
+    if (!timer) timer = setInterval(() => requestScreenTimeSync(getConsent), PROVISIONAL_FOREGROUND_SYNC_INTERVAL_MS);
   };
-  run();
+  const stopTimer = () => {
+    if (timer) clearInterval(timer);
+    timer = null;
+  };
+  requestScreenTimeSync(getConsent);
+  startTimer();
   const sub = AppState.addEventListener('change', (s: AppStateStatus) => {
-    if (s === 'active') run();
+    if (s === 'active') {
+      requestScreenTimeSync(getConsent);
+      startTimer();
+    } else stopTimer();
   });
-  return () => sub.remove();
+  return () => {
+    stopTimer();
+    sub.remove();
+    if (autoConsent === getConsent) autoConsent = undefined;
+  };
+}
+
+/** Enables/disables the periodic Android background sync (WorkManager). Never throws. */
+export async function setBackgroundSyncEnabled(enabled: boolean): Promise<void> {
+  const mod = NativeScreenTime;
+  if (!isScreenTimeSupported() || !mod || typeof mod.scheduleBackgroundSync !== 'function') return;
+  try {
+    if (enabled) await mod.scheduleBackgroundSync(PROVISIONAL_BACKGROUND_SYNC_INTERVAL_MIN);
+    else await mod.cancelBackgroundSync();
+  } catch {
+    /* best effort */
+  }
+}
+
+/**
+ * Headless JS task body (WorkManager → ScreenTimeSyncWorker → "ScreenTimeBackgroundSync").
+ * Skips when logged out; consent is read from /me inside the sync.
+ */
+export async function runBackgroundSync(): Promise<void> {
+  const token = await AsyncStorage.getItem('xap.accessToken');
+  const refresh = await AsyncStorage.getItem('xap.refreshToken');
+  if (!token && !refresh) return;
+  try {
+    await syncScreenTimeDetailed();
+  } catch {
+    /* retried on the next period */
+  }
 }

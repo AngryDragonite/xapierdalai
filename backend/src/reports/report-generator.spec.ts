@@ -66,7 +66,7 @@ function setup(llmText: () => Promise<string>) {
 
   const stats = {
     memberStats: jest.fn(async (userId: string) => {
-      if (userId === 'u1') return member({ userId, goals: [{ title: 'Bieganie', visibility: 'FULL', weekPercent: 66 }, { title: 'Sekretny cel', visibility: 'PRIVATE', weekPercent: 10 }] });
+      if (userId === 'u1') return member({ userId, goals: [{ title: 'Bieganie', type: 'RECURRING', visibility: 'FULL', weekPercent: 66 }, { title: 'Sekretny cel', type: 'ONE_TIME', visibility: 'PRIVATE', weekPercent: 10 }] });
       if (userId === 'u2') return member({ userId, roastLevel: 1, screen: { status: 'MISSING' } as never });
       return member({ userId, optIn: false });
     }),

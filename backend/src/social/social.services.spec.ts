@@ -274,6 +274,15 @@ describe('ActivityService', () => {
     await expectHttp(t.activity.toggleReaction('me', 'e1', 'LOL'), 404);
   });
 
+  it('reaction on own event → 400 (no self-respect / self-LOL)', async () => {
+    const t = build();
+    t.prisma.activityEvent.findUnique.mockResolvedValue({ id: 'e1', actorId: 'me' });
+    for (const type of ['RESPECT', 'LOL', 'DONT_BELIEVE']) {
+      await expectHttp(t.activity.toggleReaction('me', 'e1', type), 400);
+    }
+    expect(t.prisma.reaction.create).not.toHaveBeenCalled();
+  });
+
   it('second toggle removes the reaction', async () => {
     const t = build();
     t.prisma.activityEvent.findUnique.mockResolvedValue({ id: 'e1', actorId: 'friend' });

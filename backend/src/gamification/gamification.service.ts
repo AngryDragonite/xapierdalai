@@ -340,6 +340,33 @@ export class GamificationService {
     return { unlockedAt: now.toISOString(), personality, message };
   }
 
+  /**
+   * Admin panel: grant (or re-send) the legendary praise regardless of level, in the user's current
+   * personality. The app shows it once (pending flag → GET /gamification/legendary/pending, then ack).
+   */
+  async grantLegendaryByAdmin(userId: string, now = new Date()): Promise<LegendaryPraiseDto> {
+    const settings = await this.prisma.userSettings.findUnique({ where: { userId }, select: { personality: true } });
+    const personality = (settings?.personality as Personality | undefined) ?? 'TRAINER';
+    const message = LEGENDARY_PRAISE_TEXTS[personality];
+    await this.prisma.userStats.upsert({
+      where: { userId },
+      create: { userId, legendaryPraiseAt: now, legendaryPraisePersonality: personality, legendaryPraiseMessage: message, legendaryPraisePending: true },
+      update: { legendaryPraiseAt: now, legendaryPraisePersonality: personality, legendaryPraiseMessage: message, legendaryPraisePending: true },
+    });
+    await this.achievements.unlockAll(userId, ['LEGENDARY_PRAISE']);
+    return { unlockedAt: now.toISOString(), personality, message };
+  }
+
+  /** Praise waiting to be shown in the app (sent by an admin), or null. */
+  async getPendingLegendary(userId: string): Promise<LegendaryPraiseDto | null> {
+    const s = await this.prisma.userStats.findUnique({ where: { userId }, select: { legendaryPraisePending: true } });
+    return s?.legendaryPraisePending ? this.getLegendary(userId) : null;
+  }
+
+  async ackPendingLegendary(userId: string): Promise<void> {
+    await this.prisma.userStats.updateMany({ where: { userId, legendaryPraisePending: true }, data: { legendaryPraisePending: false } });
+  }
+
   /** Returns the granted praise or null while locked (controller → 404; text never leaks). */
   async getLegendary(userId: string): Promise<LegendaryPraiseDto | null> {
     const s = await this.prisma.userStats.findUnique({

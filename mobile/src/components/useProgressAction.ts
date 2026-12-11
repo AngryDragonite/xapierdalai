@@ -1,5 +1,4 @@
 import { useCallback, useRef } from 'react';
-import { Alert } from 'react-native';
 import type { DashboardDto, ProgressResultDto } from '../shared';
 import { describeError } from '../api/client';
 import { uuidv4 } from '../api/uuid';
@@ -9,6 +8,7 @@ import { submitProgress, type ProgressAction } from '../state/progress';
 import { CACHE_KEYS, cacheGet } from '../state/storage';
 import { useCompletionGate } from './antiCheat/CompletionGate';
 import { useRewards } from './rewards/RewardsProvider';
+import { appAlert } from './Dialog';
 
 const COMPLETIONS: ProgressAction['kind'][] = ['completeGoal', 'completeCheckpoint'];
 
@@ -60,7 +60,7 @@ export function useProgressAction() {
           await run(uuidv4());
         }
       } catch (e) {
-        Alert.alert('Nie udało się zapisać', describeError(e));
+        appAlert('Nie udało się zapisać', describeError(e));
         outcome = { status: 'error' };
       } finally {
         inFlight.current.delete(key);

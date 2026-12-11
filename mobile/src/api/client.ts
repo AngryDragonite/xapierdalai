@@ -1,13 +1,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ApiErrorDto, AuthResponseDto } from '../shared';
+import { CLIENT_ERROR_MESSAGE, friendlyErrorMessage } from './errorMessages';
 
 /**
  * Minimal API client – CONTRACT shared by both mobile agents (owner: mobile-core).
  * Keep `api.get/post/patch/put/del`, `ApiError` and `setAccessToken` signatures stable.
  * On 401 the client refreshes the token pair ONCE (single-flight) and retries the request once.
- * TODO(spec §2): base URL per build flavor. 10.0.2.2 = host machine from Android emulator.
+ * TODO(spec §2): base URL per build flavor.
+ * localhost works on a USB-connected phone and on the emulator after `adb reverse tcp:3000 tcp:3000`
+ * (forwards the device's port 3000 to the backend on this computer).
  */
-export const API_BASE_URL = 'http://10.0.2.2:3000/api';
+export const API_BASE_URL = 'http://localhost:3000/api';
 const TOKEN_KEY = 'xap.accessToken';
 const REFRESH_KEY = 'xap.refreshToken';
 
@@ -66,7 +69,10 @@ export function refreshTokens(): Promise<boolean> {
         throw new ApiError(0, 'NETWORK', (e as Error).message ?? 'Network request failed');
       }
       if (!res.ok) {
-        if (res.status >= 500) throw new ApiError(res.status, 'HTTP_' + res.status, res.statusText || 'Refresh failed');
+        if (res.status >= 500) {
+          console.log(`[api] POST /auth/refresh → ${res.status}`);
+          throw new ApiError(res.status, 'HTTP_' + res.status, res.statusText || 'Refresh failed');
+        }
         await setTokens(null, null);
         authListener?.('expired');
         return false;
@@ -94,6 +100,7 @@ async function rawRequest(method: string, path: string, body?: unknown): Promise
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch (e) {
+    console.log(`[api] ${method} ${path} → network error: ${(e as Error).message}`);
     throw new ApiError(0, 'NETWORK', (e as Error).message ?? 'Network request failed');
   }
 }
@@ -109,7 +116,11 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   if (!res.ok) {
     const err = (json ?? {}) as Partial<ApiErrorDto>;
     const msg = Array.isArray(err.message) ? err.message.join(', ') : err.message;
-    throw new ApiError(res.status, err.code ?? 'HTTP_' + res.status, msg ?? (res.statusText || `HTTP ${res.status}`));
+    const code = err.code ?? 'HTTP_' + res.status;
+    const message = msg ?? (res.statusText || `HTTP ${res.status}`);
+    // technical details only in the logs – the UI shows describeError() (TODO 6)
+    console.log(`[api] ${method} ${path} → ${res.status} ${code}: ${message}`);
+    throw new ApiError(res.status, code, message);
   }
   return json as T;
 }
@@ -122,11 +133,17 @@ export const api = {
   del: <T>(path: string) => request<T>('DELETE', path),
 };
 
-/** Human-readable technical description of an error (spec §20: humor never replaces it). */
+/**
+ * Readable message for the user (TODO 6): no codes, statuses or raw server text – those are logged.
+ * Humor (if any) is added on top by the UI, never instead of this message (spec §20).
+ */
 export function describeError(e: unknown): string {
-  if (e instanceof ApiError) {
-    if (e.isNetwork) return `Brak połączenia z serwerem (${e.message}).`;
-    return `Błąd ${e.status} ${e.code}: ${e.message}`;
-  }
-  return e instanceof Error ? e.message : String(e);
+  if (e instanceof ApiError) return friendlyErrorMessage(e.status, e.code);
+  console.log('[app] unexpected error', e);
+  return CLIENT_ERROR_MESSAGE;
+}
+
+/** Worth a "Spróbuj ponownie" button: network trouble or a server error (not wrong input). */
+export function isRetryableError(e: unknown): boolean {
+  return !(e instanceof ApiError) || e.isNetwork || e.status >= 500 || e.status === 429;
 }

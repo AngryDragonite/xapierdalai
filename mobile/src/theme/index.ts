@@ -1,4 +1,4 @@
-import type { CharacterMood, Personality } from '../shared';
+import type { Personality } from '../shared';
 
 /**
  * TODO(spec §20): provisional palette & typography – final visual identity, colors, fonts,
@@ -41,19 +41,6 @@ export const typography = {
   bodyBold: { fontSize: 15, fontWeight: '700' as const },
   caption: { fontSize: 12, fontWeight: '500' as const },
   button: { fontSize: 16, fontWeight: '800' as const, letterSpacing: 0.3 },
-};
-
-/** TODO(spec §7): final character art. Emoji placeholders per personality and mood. */
-export const CHARACTER_EMOJI: Record<Personality, string> = {
-  GRANDMA: '👵',
-  TRAINER: '🏋️',
-  GENERAL: '🎖️',
-};
-export const MOOD_EMOJI: Record<CharacterMood, string> = {
-  DISAPPOINTED: '😒',
-  NEUTRAL: '😐',
-  GRUDGING_RESPECT: '😏',
-  FURIOUS: '🤬',
 };
 
 export const theme = { colors, spacing, radii, typography, personalityColors };

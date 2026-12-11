@@ -1,0 +1,51 @@
+# Production stack on the VPS (directory /opt/xapierdalai, see deploy/README.md).
+# The deploy workflow copies this file to the server and runs:  docker compose -f docker-compose.prod.yml up -d
+# Secrets live only on the server: /opt/xapierdalai/.env (template: deploy/.env.production.example)
+# and /opt/xapierdalai/secrets/ (Firebase service-account JSON).
+# nginx + certbot run on the host and proxy https://api.<domain> to 127.0.0.1:3000.
+
+name: xapierdalai
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '5'
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-xapierdalai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD missing in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-xapierdalai}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    # No published port: reachable only from the backend container (and `docker compose exec db psql`).
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+  backend:
+    image: ${BACKEND_IMAGE:-ghcr.io/angrydragonite/xapierdalai-backend}:${BACKEND_TAG:-latest}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: '3000'
+      DATABASE_URL: postgresql://${POSTGRES_USER:-xapierdalai}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-xapierdalai}
+    volumes:
+      - ./secrets:/app/secrets:ro
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      db:
+        condition: service_healthy
+    logging: *logging
+
+volumes:
+  db-data:

@@ -1,0 +1,91 @@
+# Tests for every pull request and push. Also called by deploy.yml before anything is deployed.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main] # main is tested by deploy.yml (calls this workflow)
+  workflow_call:
+
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: xapierdalai
+          POSTGRES_PASSWORD: xapierdalai
+          POSTGRES_DB: xapierdalai_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U xapierdalai" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://xapierdalai:xapierdalai@localhost:5432/xapierdalai_ci
+      JWT_SECRET: ci-only-secret
+      DISABLE_SCHEDULER: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: shared/ copy is in sync
+        run: npm run sync:shared && git diff --exit-code -- src/shared
+      - run: npx prisma generate
+      - run: npm test -- --ci
+      - name: Migrations apply to an empty database
+        run: npx prisma migrate deploy
+      - name: Migrations match schema.prisma (else run npm run db:migration -- <name>)
+        run: npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma --exit-code
+      - name: e2e
+        run: npm run test:e2e -- --ci
+        env:
+          E2E_DATABASE: '1'
+      - run: npx nest build
+
+  mobile:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: shared/ copy is in sync
+        run: npm run sync:shared && git diff --exit-code -- src/shared
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test -- --ci
+
+  admin:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: admin
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build

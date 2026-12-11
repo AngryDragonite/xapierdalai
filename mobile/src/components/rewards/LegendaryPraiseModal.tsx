@@ -1,10 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Modal, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Modal, StyleSheet, View } from 'react-native';
+import { Text } from '../Text';
 import { captureRef } from 'react-native-view-shot';
 import Share from 'react-native-share';
 import type { LegendaryPraiseDto } from '../../shared';
 import { PERSONALITY_INFO } from '../../copy';
-import { CHARACTER_EMOJI, colors, radii, spacing } from '../../theme';
+import { colors, radii, spacing } from '../../theme';
+import { Icon } from '../Icon';
+import { CharacterAvatar } from '../Character';
 import { AppText, Button } from '../ui';
 
 /**
@@ -55,7 +58,8 @@ export function LegendaryPraiseModal({ praise, username, onClose }: { praise: Le
       const uri = await captureRef(shotRef.current as never, { format: 'png', quality: 0.95 });
       await Share.open({ url: uri, type: 'image/png', message: 'XapierdalAI – Legendarna pochwała', failOnCancel: false });
     } catch (e) {
-      setShareError(`Nie udało się udostępnić: ${(e as Error).message ?? e}`);
+      console.log('[legendary] share failed', e);
+      setShareError('Nie udało się udostępnić. Spróbuj ponownie.');
     } finally {
       setSharing(false);
     }
@@ -73,8 +77,8 @@ export function LegendaryPraiseModal({ praise, username, onClose }: { praise: Le
               <Text style={s.raysText}>✦ ✧ ✦ ✧ ✦ ✧ ✦ ✧</Text>
             </Animated.View>
             <Animated.View style={[s.badge, { transform: [{ scale }] }]} accessibilityLabel="Odznaka legendarnej pochwały">
-              <Text style={{ fontSize: 64 }}>{CHARACTER_EMOJI[praise.personality]}</Text>
-              <Text style={{ fontSize: 26, marginTop: -8 }}>🏅</Text>
+              <CharacterAvatar personality={praise.personality} mood="GRUDGING_RESPECT" size={84} />
+              <Icon name="medal" size={30} color={colors.legendary} style={{ marginTop: -4 }} />
             </Animated.View>
           </View>
           <AppText variant="caption" style={{ color: colors.legendary, letterSpacing: 3, marginTop: spacing.lg }}>

@@ -131,14 +131,14 @@ export class ActivityService {
     if (!ev) throw notFound('EVENT_NOT_FOUND', 'Event not found');
     const rel = await this.graph.relation(me, ev.actorId);
     if (!canViewUser(rel)) throw notFound('EVENT_NOT_FOUND', 'Event not found');
-    if (type === 'DONT_BELIEVE' && ev.actorId === me) throw badRequest('Cannot disbelieve yourself', 'INVALID_REACTION');
-
     const key = { eventId_userId_type: { eventId, userId: me, type } };
     const existing = await this.prisma.reaction.findUnique({ where: key });
     if (existing) {
+      // removing is always allowed (also legacy reactions on one's own events)
       await this.prisma.reaction.delete({ where: key });
       return { active: false };
     }
+    if (ev.actorId === me) throw badRequest('Cannot react to your own activity', 'INVALID_REACTION');
     await this.prisma.reaction.create({ data: { eventId, userId: me, type } });
     if (type === 'DONT_BELIEVE' && PROVISIONAL_DONT_BELIEVE_SENDS_PUSH) {
       await this.taunts.trySendDontBelieve(me, ev.actorId, eventId);

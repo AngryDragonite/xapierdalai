@@ -2,9 +2,16 @@
 
 Zgodnie ze spec §3: wszystkie poniższe reguły mają **tymczasowe, jawnie oznaczone wartości** (komentarze `TODO(spec §N)` w kodzie). Funkcjonalności zależne od nich nie są produkcyjnie ukończone, dopóki decyzje nie zapadną.
 
+## Poprawki po pierwszym teście na telefonie (2026-12-06)
+1. **Regulamin i polityka prywatności** – szkic polityki: `docs/legal/polityka-prywatnosci.md` (do dopracowania, lista otwartych decyzji na końcu pliku). Zostaje: regulamin, hosting pod publicznym URL, linki w rejestracji (akceptacja) i w `SettingsAccountScreen.tsx` (teraz „wkrótce”), strona WWW do usuwania konta. Wymagane przez Google Play.
+2. **Domyślne awatary użytkownika** – `UserAvatar` nadal pokazuje emoji wybrane przez użytkownika; ew. zestaw grafik w stylu postaci (arkusze w `assets-src/characters/`, cięcie: `scripts/cut-character-sheets.js`).
+3. **Panel admina – dalsze kroki:** 2FA i krótsze sesje dla adminów (dziś zwykły login + rola `ADMIN` sprawdzana przy każdym żądaniu), hosting panelu (dziś tylko `npm run dev` lokalnie), zgłaszanie nazw grup (cel `GROUP` w `ContentReportTarget`), edycja checkpointów/postępów z panelu (dziś tylko podgląd + edycja pól celu).
+4. **Push – tap w powiadomienie:** push typu `LEGENDARY_PRAISE` / `ADMIN_MESSAGE` / `MODERATION_WARNING` tylko otwiera apkę (bez osobnego ekranu).
+5. **Reset hasła mailem – konfiguracja:** kod działa (apka: „Nie pamiętam hasła”, panel: „Wyślij mail z resetem hasła”), ale bez `BREVO_API_KEY` i `MAIL_FROM_EMAIL` w `backend/.env` mail tylko ląduje w logu backendu. Do zrobienia: konto Brevo, zweryfikowany nadawca (najlepiej adres na własnej domenie z SPF/DKIM, żeby nie lądować w spamie).
+
 ## Najważniejsze decyzje biznesowe do podjęcia
 - §2 Modele AI: potwierdzić dostępność, identyfikatory, ceny i jakość (`AI_MODEL_SHORT`, `AI_MODEL_REPORT` w `backend/.env`).
-- §4 Metody logowania (obecnie tylko e-mail + hasło), domyślna osobowość (tymczasowo TRAINER) i poziom roastu (tymczasowo 2), wymagania wiekowe.
+- §4 Metody logowania (obecnie tylko e-mail + hasło), domyślna osobowość (tymczasowo TRAINER) i poziom roastu (tymczasowo 2). Wiek ustalony: konto od 16 lat; 16–17 = gwiazdkowanie przekleństw i maks. poziom roastu 2. Płeć (tylko do odmiany słów) wybierana przy rejestracji – zmiany w ustawieniach jeszcze nie ma.
 - §8 Tryby roastu: zaimplementowany tylko FIXED; DYNAMIC/RANDOM/CHAOS i zasady eskalacji.
 - §9 Algorytm planowania powiadomień, priorytety zdarzeń, limit powiadomień społecznościowych.
 - §12–14 Algorytm XP, dzienny limit, progi poziomów, rangi, warunek legendarnej pochwały (tymczasowo: poziom 100) i jej ostateczne treści.
@@ -15,7 +22,8 @@ Zgodnie ze spec §3: wszystkie poniższe reguły mają **tymczasowe, jawnie ozna
 - §22 Monetyzacja (nic nie zaimplementowano).
 
 ## Otwarte sprawy techniczne (integracja)
-- PostgreSQL nie był dostępny podczas budowy – brak migracji i testów e2e na prawdziwej bazie (`npx prisma migrate dev` + `E2E_DATABASE=1`). Niezweryfikowane: blokady wierszy przy XP, filtr JSON anomalii.
+- Testy e2e na prawdziwej bazie są tylko podstawowe (rejestracja, cel; w CI na świeżej bazie). Niezweryfikowane: blokady wierszy przy XP, filtr JSON anomalii.
+- Lint backendu (`npm run lint`) zgłasza ~2800 błędów (głównie formatowanie prettier) – poza CI do czasu jednorazowego `eslint --fix` w osobnym commicie.
 - Push: brak `google-services.json` i konta serwisowego Firebase (`FIREBASE_SERVICE_ACCOUNT_PATH`) – bez nich powiadomienia są tylko logowane.
 - Kolejka oczekujących powiadomień i licznik pushy społecznościowych są w pamięci procesu (jedna instancja). Propozycja: tabela `NotificationPending` (docs/requests/backend-ai.md).
 - Historia członkostwa przy ponownym dołączeniu do grupy – propozycja tabeli `GroupMembershipInterval` (docs/requests/backend-social.md).
@@ -188,7 +196,7 @@ All constants live in `mobile/src/state/provisional.ts` unless noted.
 | §5.6 | XP history rows | 30 | `PROVISIONAL_XP_HISTORY_LIMIT` |
 | §4 | user avatars | emoji set | `PROVISIONAL_USER_AVATARS` |
 | §4 | login methods | email+password only | `screens/auth/AuthScreen.tsx` |
-| §4/§21 | minimum age / access to strong roast levels | not implemented | `RoastLevelScreen.tsx`, `AuthScreen.tsx` |
+| §4/§21 | minimum age / access to strong roast levels | decided 2026-12-08: age asked at registration, < 16 refused, 16–17 forced censorship + max roast level 2 (`MINOR_MAX_ROAST_LEVEL`, backend 400 `ROAST_LEVEL_MINOR`); no separate censorship levels | `AuthScreen.tsx`, `state/censorship.ts`, `shared` `MIN_REGISTRATION_AGE` |
 | §4/§8 | default personality / roast level | shared `PROVISIONAL_DEFAULTS` | onboarding |
 | §7 | character names, looks, catchphrases | `copy/meta.ts` `PERSONALITY_INFO`; emoji avatars in `theme/index.ts` | |
 | §8 | level names | spec draft names in `ROAST_LEVEL_INFO` | `copy/meta.ts` |
@@ -199,7 +207,7 @@ All constants live in `mobile/src/state/provisional.ts` unless noted.
 | §21 | report reasons for "Zgłoś" | 4 generic reasons | `components/ReportContentButton.tsx` |
 | §21 | data export format, retention, ToS/privacy policy | not exposed | `SettingsAccountScreen.tsx` |
 | §9 | FCM token refresh, google-services.json | not done; push fully guarded | `state/push.ts`, `index.js` |
-| §2 | API base URL per build flavor | `http://10.0.2.2:3000/api` | `api/client.ts` |
+| §2 | API base URL per build flavor | `http://localhost:3000/api` (+ `adb reverse tcp:3000 tcp:3000`) | `api/client.ts` |
 | copy | band 2–3 uses only mild swearing (level 2 = "sporadyczne łagodne"), strong words only in 4–5 | | `copy/texts.ts` |
 | copy | Polish gendered verb forms (texts use masculine like the spec examples) | | `copy/texts.ts` |
 

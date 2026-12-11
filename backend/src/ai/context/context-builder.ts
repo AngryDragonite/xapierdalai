@@ -2,21 +2,29 @@ import { Injectable, Inject, forwardRef } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma.service';
 import { GamificationService } from '../../gamification/gamification.service';
 import { dayKeyToDate, localParts, localToUtc } from '../../notifications/local-time';
-import type { DataCompleteness, NotificationTrigger, Personality, RoastLevel } from '../../shared';
+import type { DataCompleteness, Gender, NotificationTrigger, Personality, RoastLevel } from '../../shared';
+import { effectiveRoastLevel, isMinorUser } from '../../users/age';
 import { PROVISIONAL_RECENT_MESSAGES_IN_CONTEXT } from '../ai.config';
 
 export interface UserAiProfile {
   userId: string;
   personality: Personality;
+  /** effective level – capped for minors (MINOR_MAX_ROAST_LEVEL) */
   roastLevel: RoastLevel;
   timezone: string;
+  /** grammatical gender for Polish forms; null = unknown → gender-neutral phrasing */
+  gender: Gender | null;
 }
 
 export interface GoalFact {
   title: string;
   type: string;
-  /** 0..100, null when not derivable */
+  /** 0..100, null when not derivable (always null for SCREEN_TIME_LIMIT – see limitToday) */
   progressPercent: number | null;
+  /** SCREEN_TIME_LIMIT only: usage today vs the limit – success = staying UNDER the limit */
+  limitToday?: { usedMinutes: number; limitMinutes: number; exceeded: boolean };
+  /** weekly/monthly goals: where we are in the period (low progress early in the period is normal) */
+  period?: { unit: 'WEEK' | 'MONTH'; day: number; daysInPeriod: number };
   openCheckpoints: string[];
   deadlineInDays: number | null;
   overdue: boolean;
@@ -80,9 +88,19 @@ export class AiContextBuilder {
   ) {}
 
   async loadProfile(userId: string): Promise<UserAiProfile | null> {
-    const s = await this.prisma.userSettings.findUnique({ where: { userId } });
+    const [s, u] = await Promise.all([
+      this.prisma.userSettings.findUnique({ where: { userId } }),
+      this.prisma.user.findUnique({ where: { id: userId }, select: { declaredAge: true, declaredAgeAt: true, gender: true } }),
+    ]);
     if (!s) return null;
-    return { userId, personality: s.personality as Personality, roastLevel: clampLevel(s.roastLevel), timezone: s.timezone };
+    const minor = u ? isMinorUser(u, new Date()) : false;
+    return {
+      userId,
+      personality: s.personality as Personality,
+      roastLevel: effectiveRoastLevel(clampLevel(s.roastLevel), minor),
+      timezone: s.timezone,
+      gender: (u?.gender as Gender | null | undefined) ?? null,
+    };
   }
 
   async build(
@@ -131,8 +149,16 @@ export class AiContextBuilder {
       const cps = g.checkpoints;
       const cycle = g.cycles[0];
       let progressPercent: number | null = null;
+      const isLimit = g.type === 'SCREEN_TIME_LIMIT';
       if (cps.length) progressPercent = Math.round((cps.filter((c) => c.completedAt).length / cps.length) * 100);
-      else if (cycle && cycle.target > 0) progressPercent = Math.min(100, Math.round((cycle.achieved / cycle.target) * 100));
+      else if (cycle && cycle.target > 0 && !isLimit) progressPercent = Math.min(100, Math.round((cycle.achieved / cycle.target) * 100));
+      const limitToday =
+        isLimit && cycle ? { usedMinutes: Math.round(cycle.achieved), limitMinutes: Math.round(cycle.target), exceeded: cycle.achieved > cycle.target } : undefined;
+      const days = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime()) / 86_400_000);
+      const period =
+        cycle && (g.recurrencePeriod === 'WEEK' || g.recurrencePeriod === 'MONTH')
+          ? { unit: g.recurrencePeriod, day: days(cycle.periodStart, today) + 1, daysInPeriod: days(cycle.periodStart, cycle.periodEnd) + 1 }
+          : undefined;
       const deadlineInDays = g.deadline ? Math.ceil((g.deadline.getTime() - now.getTime()) / 86_400_000) : null;
       return {
         title: g.title,
@@ -142,6 +168,8 @@ export class AiContextBuilder {
         deadlineInDays,
         overdue: deadlineInDays !== null && deadlineInDays < 0,
         streak: goalStreak.get(g.id) ?? 0,
+        ...(limitToday ? { limitToday } : {}),
+        ...(period ? { period } : {}),
       };
     });
 

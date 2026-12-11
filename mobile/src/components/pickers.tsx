@@ -5,6 +5,7 @@ import { PERSONALITY_INFO, ROAST_LEVEL_INFO } from '../copy';
 import { colors, personalityColors, radii, spacing } from '../theme';
 import { CharacterAvatar } from './Character';
 import { AppText, Button, Stepper, minutesToHHMM } from './ui';
+import { Icon } from './Icon';
 
 export function PersonalityPicker({ value, onChange }: { value: Personality; onChange: (p: Personality) => void }) {
   return (
@@ -44,20 +45,24 @@ export function PersonalityPicker({ value, onChange }: { value: Personality; onC
   );
 }
 
-export function RoastLevelPicker({ value, onChange }: { value: RoastLevel; onChange: (l: RoastLevel) => void }) {
+/** maxLevel: levels above it are shown locked (minors: MINOR_MAX_ROAST_LEVEL). */
+export function RoastLevelPicker({ value, onChange, maxLevel = 5 }: { value: RoastLevel; onChange: (l: RoastLevel) => void; maxLevel?: RoastLevel }) {
   return (
     <View accessibilityRole="radiogroup">
       {ROAST_LEVELS.map(l => {
         const info = ROAST_LEVEL_INFO[l];
         const selected = l === value;
+        const locked = l > maxLevel;
         return (
           <Pressable
             key={l}
             accessibilityRole="radio"
-            accessibilityState={{ selected }}
-            accessibilityLabel={`Poziom ${l}: ${info.name}. ${info.description}`}
-            onPress={() => onChange(l)}
+            accessibilityState={{ selected, disabled: locked }}
+            accessibilityLabel={`Poziom ${l}: ${info.name}. ${locked ? 'Dostępny od 18 lat.' : info.description}`}
+            onPress={() => !locked && onChange(l)}
+            disabled={locked}
             style={{
+              opacity: locked ? 0.4 : 1,
               flexDirection: 'row',
               alignItems: 'center',
               gap: spacing.md,
@@ -74,10 +79,14 @@ export function RoastLevelPicker({ value, onChange }: { value: RoastLevel; onCha
             <View style={{ flex: 1 }}>
               <AppText variant="bodyBold">{info.name}</AppText>
               <AppText variant="caption" dim>
-                {info.description}
+                {locked ? 'Dostępny od 18 lat.' : info.description}
               </AppText>
             </View>
-            <AppText>{'🔥'.repeat(l)}</AppText>
+            <View style={{ flexDirection: 'row' }}>
+              {Array.from({ length: l }, (_, i) => (
+                <Icon key={i} name="flame" size={16} color={l >= 4 ? colors.primary : colors.accent} />
+              ))}
+            </View>
           </Pressable>
         );
       })}
