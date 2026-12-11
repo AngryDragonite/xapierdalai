@@ -4,7 +4,7 @@
  * Kept at roast level ~2 (no profanity) because these are generic UI strings, not AI roasts.
  * TODO(spec §20): make dependent on personality/roast level once mobile-core's copy system exists.
  */
-import { ApiError } from '../api/client';
+import { ApiError, describeError as describeApiError } from '../api/client';
 import type { DataCompleteness, ReactionType, RankingType, WeeklyReportDto } from '../shared';
 
 export const copy = {
@@ -25,8 +25,6 @@ export const copy = {
     notFound: 'Tego tu nie ma. Jak Twojej motywacji.',
     forbidden: 'Nie masz do tego dostępu. Nawet ja się nie wtrącam.',
     generic: 'Coś poszło nie tak. Tym razem to nie Twoja wina. Chyba.',
-    technical: (code: string, status: number, message: string) =>
-      `Szczegóły: ${code}${status ? ` (HTTP ${status})` : ''} – ${message}`,
   },
   screenTime: {
     title: 'Screen Time',
@@ -187,8 +185,9 @@ export const copy = {
   },
 };
 
-/** Human message for any error: humor line + technical details (spec §20). */
+/** Human message for any error: humor line + readable explanation (TODO 6: codes only in the logs). */
 export function describeError(e: unknown): { headline: string; details: string } {
+  const details = describeApiError(e);
   if (e instanceof ApiError) {
     const headline = e.isNetwork
       ? copy.errors.network
@@ -199,8 +198,7 @@ export function describeError(e: unknown): { headline: string; details: string }
           : e.status === 403
             ? copy.errors.forbidden
             : copy.errors.generic;
-    return { headline, details: copy.errors.technical(e.code, e.status, e.message) };
+    return { headline, details };
   }
-  const msg = e instanceof Error ? e.message : String(e);
-  return { headline: copy.errors.generic, details: copy.errors.technical('CLIENT_ERROR', 0, msg) };
+  return { headline: copy.errors.generic, details };
 }

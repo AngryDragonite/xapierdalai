@@ -20,7 +20,7 @@ export function LoadingState() {
   );
 }
 
-/** Error = joke + ALWAYS the clear technical message + retry (spec §20). */
+/** Error = joke + ALWAYS a clear, readable message (no codes – TODO 6) + retry (spec §20). */
 export function ErrorState({ error, onRetry, compact }: { error: unknown; onRetry?: () => void; compact?: boolean }) {
   const { t } = useCopy();
   const isNet = error instanceof ApiError && error.isNetwork;

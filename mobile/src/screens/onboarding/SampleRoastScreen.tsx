@@ -29,7 +29,8 @@ export default function SampleRoastScreen({ navigation }: Props) {
       setText(msg.content);
     } catch (e) {
       setText(LOCAL_SAMPLE_ROASTS[personality][bandFor(level)]);
-      setFallbackNote(`Przykład lokalny – serwer nie odpowiedział (${(e as Error).message}).`);
+      console.log('[sample-roast] server unavailable', e);
+      setFallbackNote('Przykład lokalny – serwer chwilowo nie odpowiada.');
     }
   }, [personality, level]);
 

@@ -7,6 +7,7 @@ import type {
   AdminGroupListItemDto,
   AdminLegendaryResultDto,
   AdminNotifyResultDto,
+  AdminPasswordResetEmailResultDto,
   AdminPasswordResetResultDto,
   AdminStatsDto,
   AdminUserDetailDto,
@@ -74,6 +75,12 @@ export class AdminController {
   @HttpCode(200)
   resetPassword(@CurrentUser() me: AuthUser, @Param('id', ParseUUIDPipe) id: string): Promise<AdminPasswordResetResultDto> {
     return this.admin.resetPassword(me.userId, id);
+  }
+
+  @Post('users/:id/password-reset-email')
+  @HttpCode(200)
+  sendPasswordResetEmail(@CurrentUser() me: AuthUser, @Param('id', ParseUUIDPipe) id: string): Promise<AdminPasswordResetEmailResultDto> {
+    return this.admin.sendPasswordResetEmail(me.userId, id);
   }
 
   @Post('users/:id/ban')

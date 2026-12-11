@@ -34,7 +34,7 @@ adb reverse tcp:3000 tcp:3000; adb reverse tcp:8081 tcp:8081
 - Lint backendu ma setki starych błędów prettiera (cały backend nie jest sformatowany) – nie są nowe, nie ruszano.
 
 ### ⚠ Baza danych – WAŻNE
-- W repo **nie ma folderu migracji** – baza była zakładana przez `prisma db push`. **Nie używać `prisma migrate dev`** (wykryje dryf i zaproponuje reset = utrata danych). Zmiany schematu nakładać przez `npx prisma db push`.
+- Od 2026-12-11 są migracje (`backend/prisma/migrations`, bazowa `0_init`). Zmiany schematu: `npm run db:migration -- nazwa`; świeża baza: `npm run db:deploy`. **Nie używać `prisma migrate dev`** ani `db push`.
 - Ostatnie zmiany schematu (rola, blokady, audyt, `legendaryPraisePending`, pola rozwiązania zgłoszeń) **nie są jeszcze nałożone na bazę**, bo Docker się zawiesił.
 
 ## Stan na koniec sesji (co trzeba zrobić najpierw)
@@ -46,7 +46,7 @@ adb reverse tcp:3000 tcp:3000; adb reverse tcp:8081 tcp:8081
    Start-Process "C:\Program Files\Docker\Docker\Docker Desktop.exe"
    ```
    Jeśli dalej nie działa: restart komputera / zwolnienie miejsca na C: (tam są dane Dockera).
-2. Potem: `cd D:\xap\backend; docker compose up -d; npx prisma db push; npm run start:dev`.
+2. Potem: `cd D:\xap\backend; docker compose up -d; npm run db:deploy; npm run start:dev`.
 3. `npm run admin:grant -- <email konta z apki>` (w `backend/`) – nadaje rolę ADMIN (`--revoke` odbiera).
 4. Przebudować apkę na telefonie (doszedł kod natywny: ikony aplikacji, WorkManager).
 5. Przetestować na telefonie wszystko z sekcji „Zrobione w tej sesji” i panel admina.

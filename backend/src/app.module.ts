@@ -13,13 +13,18 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { ReportsModule } from './reports/reports.module';
 import { SocialModule } from './social/social.module';
 import { AdminModule } from './admin/admin.module';
+import { MailModule } from './mail/mail.module';
+
+/** Scripts (e.g. scripts/demo/ai-samples.ts) set DISABLE_SCHEDULER=1 so crons don't run twice next to the dev server. */
+const scheduler = process.env.DISABLE_SCHEDULER === '1' ? [] : [ScheduleModule.forRoot()];
 
 /** Owned by integrator. Each feature module is owned by one agent – see docs/AGENTS.md. */
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    ScheduleModule.forRoot(),
+    ...scheduler,
     CommonModule,
+    MailModule,
     AuthModule,
     UsersModule,
     GoalsModule,

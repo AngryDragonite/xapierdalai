@@ -37,6 +37,12 @@ h3 { font-size: 14px; margin: 0 0 8px; font-weight: 700; color: var(--dim); text
 
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
 .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+/* grid items may shrink below their content and long values (e-mails, group lists) wrap instead of spilling out */
+.grid > * { min-width: 0; }
+.stat { overflow-wrap: anywhere; }
+/* tile for long values: two columns wide where there is room */
+.grid > .wide { grid-column: span 2; }
+@media (max-width: 480px) { .grid > .wide { grid-column: auto; } }
 .stat .value { font-size: 28px; font-weight: 900; }
 .stat .label { color: var(--dim); }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

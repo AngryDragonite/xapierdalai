@@ -4,12 +4,12 @@ Ustalone 2026-12-08. Szczegółowe poprawki apki są w `TODO.md` (sekcja „Popr
 Koszty i stawki są orientacyjne – sprawdzić przy zakupie.
 
 ## Braki wykryte w kodzie (wymagane do publicznego wydania)
-1. **Reset hasła przez e-mail** – dziś hasło resetuje tylko admin w panelu. Potrzebny endpoint + ekran w apce + poczta transakcyjna (np. Resend / Brevo, darmowe na start).
+1. **Reset hasła przez e-mail** – zrobione 2026-12-08 (kod w apce i backendzie); zostaje konfiguracja Brevo (TODO 5).
 2. **Build release** – podpisywany kluczem debug (`android/app/build.gradle`), API pod `http://localhost:3000/api` (`mobile/src/api/client.ts`). Potrzebne: własny upload key + Play App Signing, AAB, adres produkcyjny (HTTPS), R8.
-3. **Migracje bazy** – brak folderu migracji (baza zakładana `prisma db push`). Przed produkcją: migracja bazowa (baseline), na serwerze tylko `prisma migrate deploy`.
+3. **Migracje bazy** – zrobione 2026-12-11: migracja bazowa `0_init`, lokalnie `npm run db:migration`, na serwerze `prisma migrate deploy` przy starcie kontenera.
 4. **Ograniczanie zapytań i kosztów AI** – brak rate limitingu w API (np. `@nestjs/throttler`), brak limitu wywołań AI na użytkownika; ustawić też limit wydatków w konsoli Anthropic.
 5. **Wymogi Google Play** – strona WWW do usuwania konta (oprócz opcji w apce), formularz „Bezpieczeństwo danych”, ankieta IARC, grupa docelowa; nowe konto prywatne: **test zamknięty z min. 12 testerami przez 14 dni** przed dostępem do produkcji.
-6. **Minimalny wiek** – RODO w Polsce: zgoda na przetwarzanie danych od 16 lat. Propozycja: < 16 nie zakłada konta, 16–17 obowiązkowa cenzura (TODO 8).
+6. **Minimalny wiek** – RODO w Polsce: zgoda na przetwarzanie danych od 16 lat. Propozycja: < 16 nie zakłada konta, 16–17 obowiązkowa cenzura (gwiazdkowanie) i maks. poziom roastu 2 – zrobione 2026-12-08.
 7. **Operacje** – kopie zapasowe bazy poza VPS, monitoring dostępności, zbieranie błędów (Sentry / Crashlytics), analityka retencji.
 8. **Panel admina w internecie** – 2FA albo ograniczenie dostępu w nginx (lista IP / dodatkowe hasło) przed wystawieniem.
 9. **Formalności przy zarabianiu** – przy monetyzacji Google (DSA) pokazuje w sklepie adres i kontakt sprzedawcy (konto prywatne = adres domowy, ewentualnie wirtualne biuro). Podatki / forma działalności – skonsultować z księgowym.
@@ -20,23 +20,27 @@ Koszty i stawki są orientacyjne – sprawdzić przy zakupie.
 ### Etap 0 – od razu (1–2 dni)
 - [ ] Konto dewelopera Google Play (25 USD jednorazowo) – weryfikacja tożsamości trwa kilka dni.
 - [ ] Domena + VPS.
-- [ ] Decyzje: nazwa w sklepie, minimalny wiek, start bez subskrypcji.
+- [ ] Decyzje: nazwa w sklepie, start bez subskrypcji. (Minimalny wiek ustalony: 16+.)
 
 ### Etap 1 – apka gotowa dla testerów (~1–2 tyg.)
-- [ ] Czytelne komunikaty błędów (TODO 6).
-- [ ] Wiek przy rejestracji + 3 poziomy cenzury (TODO 8, 9).
-- [ ] Reset hasła mailem.
-- [ ] Regulamin i polityka prywatności (TODO 1).
-- [ ] Sprawdzenie na telefonie: pushe, synchronizacja w tle (TODO 4, 5).
-- [ ] Dopracowanie promptów: próbki na każdą kombinację wyzwalacz × postać × poziom, przegląd, poprawki.
+- [x] Czytelne komunikaty błędów.
+- [x] Wiek przy rejestracji (16+; 16–17: gwiazdkowanie przekleństw i maks. poziom roastu 2 – zamiast osobnych poziomów cenzury).
+- [x] Płeć przy rejestracji (odmiana w tekstach AI: zrobiłeś / zrobiłaś / formy neutralne).
+- [x] Reset hasła mailem (kod) + wysyłka z panelu admina. Zostaje konfiguracja Brevo (TODO 5).
+- [ ] Regulamin i polityka prywatności (TODO 1) – szkic polityki: `docs/legal/polityka-prywatnosci.md`.
+- [x] Sprawdzenie na telefonie: pushe, synchronizacja w tle.
+- [x] Dopracowanie promptów: dane demo (`npm run demo:seed`), próbki (`npm run demo:ai` → `docs/prompt-review/`), poprawki (różnice między poziomami, temat wg wyzwalacza, różnorodność, limity ekranu w raportach, jeden tytuł na osobę). Kolejny przegląd po teście z testerami.
+- [x] Kafelki w panelu admina (zawijanie długich treści).
 - [ ] Ikona apki: adaptacyjna (warstwy), 512 px do sklepu, monochromatyczna ikonka powiadomień.
-- Może poczekać: awatary (TODO 2), kafelki w panelu (TODO 7), edycja postępów / zgłaszanie nazw grup w panelu. Decyzje biznesowe ze specyfikacji – na start zostają obecne wartości tymczasowe.
+- Może poczekać: awatary (TODO 2), tap w push (TODO 4), edycja postępów / zgłaszanie nazw grup w panelu. Decyzje biznesowe ze specyfikacji – na start zostają obecne wartości tymczasowe.
 
 ### Etap 2 – produkcja (~1 tydz., równolegle z etapem 1)
-- [ ] VPS: Docker Compose (Postgres + backend + statyczny panel admina).
-- [ ] nginx + Let's Encrypt (np. `api.<domena>`, `admin.<domena>` z ograniczonym dostępem).
-- [ ] Migracja bazowa Prismy, kopie zapasowe (cron, poza VPS), monitoring, Sentry, rate limiting.
-- [ ] GitHub Actions: testy przy PR; wdrożenie backendu i panelu po merge'u do `main`; build AAB i wysyłka na ścieżkę testów wewnętrznych w Play.
+- [x] Pliki wdrożenia (`deploy/`, instrukcja: `deploy/README.md`): Docker Compose (Postgres + backend), Dockerfile backendu, nginx (`api.<domena>`, `admin.<domena>` z dodatkowym hasłem), skrypt kopii bazy, `/api/health`. Sprawdzone lokalnie.
+- [ ] Postawienie VPS wg `deploy/README.md` (DNS, Docker, nginx, certbot, sekrety, cron kopii) + kopie poza VPS.
+- [x] Migracja bazowa Prismy (`0_init`) + `npm run db:migration` zamiast `db push`.
+- [x] GitHub Actions: `ci.yml` (testy backend + e2e na świeżej bazie, mobile, admin), `deploy.yml` (obraz do GHCR → SSH → `docker compose up -d`, panel admina). Zostaje: sekrety w GitHubie i pierwsze uruchomienie.
+- [ ] Monitoring dostępności (np. UptimeRobot na `/api/health`), Sentry, rate limiting.
+- [ ] Build AAB i wysyłka na ścieżkę testów w Play (po kluczu podpisywania) + adres produkcyjny API w apce.
 
 ### Etap 3 – sklep (kilka dni, równolegle z etapem 2)
 - [ ] Regulamin, polityka prywatności i strona usuwania konta na domenie.

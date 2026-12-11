@@ -6,6 +6,7 @@ export function member(over: Partial<MemberWeekStats> & { userId: string }): Mem
     username: over.userId,
     personality: 'TRAINER',
     roastLevel: 3,
+    gender: null,
     optIn: true,
     screenTimeVisibility: 'TOTALS_ONLY',
     level: 4,

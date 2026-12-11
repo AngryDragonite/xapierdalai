@@ -58,7 +58,8 @@ export function LegendaryPraiseModal({ praise, username, onClose }: { praise: Le
       const uri = await captureRef(shotRef.current as never, { format: 'png', quality: 0.95 });
       await Share.open({ url: uri, type: 'image/png', message: 'XapierdalAI – Legendarna pochwała', failOnCancel: false });
     } catch (e) {
-      setShareError(`Nie udało się udostępnić: ${(e as Error).message ?? e}`);
+      console.log('[legendary] share failed', e);
+      setShareError('Nie udało się udostępnić. Spróbuj ponownie.');
     } finally {
       setSharing(false);
     }

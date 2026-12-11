@@ -31,6 +31,8 @@ export const PROVISIONAL_TITLE_RULES = {
   empireFallMinDropPts: 15,
   redemptionMinGainPts: 15,
   machineMinPercent: 80,
+  /** weekly distraction minutes at most (≈1 h a day) */
+  digitalMonkMaxMinutes: 420,
 };
 
 /** Packages counted as "social media" for BRAINROT_KING / META_EMPLOYEE. TODO(spec §10/§18). */

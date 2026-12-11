@@ -45,20 +45,24 @@ export function PersonalityPicker({ value, onChange }: { value: Personality; onC
   );
 }
 
-export function RoastLevelPicker({ value, onChange }: { value: RoastLevel; onChange: (l: RoastLevel) => void }) {
+/** maxLevel: levels above it are shown locked (minors: MINOR_MAX_ROAST_LEVEL). */
+export function RoastLevelPicker({ value, onChange, maxLevel = 5 }: { value: RoastLevel; onChange: (l: RoastLevel) => void; maxLevel?: RoastLevel }) {
   return (
     <View accessibilityRole="radiogroup">
       {ROAST_LEVELS.map(l => {
         const info = ROAST_LEVEL_INFO[l];
         const selected = l === value;
+        const locked = l > maxLevel;
         return (
           <Pressable
             key={l}
             accessibilityRole="radio"
-            accessibilityState={{ selected }}
-            accessibilityLabel={`Poziom ${l}: ${info.name}. ${info.description}`}
-            onPress={() => onChange(l)}
+            accessibilityState={{ selected, disabled: locked }}
+            accessibilityLabel={`Poziom ${l}: ${info.name}. ${locked ? 'Dostępny od 18 lat.' : info.description}`}
+            onPress={() => !locked && onChange(l)}
+            disabled={locked}
             style={{
+              opacity: locked ? 0.4 : 1,
               flexDirection: 'row',
               alignItems: 'center',
               gap: spacing.md,
@@ -75,7 +79,7 @@ export function RoastLevelPicker({ value, onChange }: { value: RoastLevel; onCha
             <View style={{ flex: 1 }}>
               <AppText variant="bodyBold">{info.name}</AppText>
               <AppText variant="caption" dim>
-                {info.description}
+                {locked ? 'Dostępny od 18 lat.' : info.description}
               </AppText>
             </View>
             <View style={{ flexDirection: 'row' }}>

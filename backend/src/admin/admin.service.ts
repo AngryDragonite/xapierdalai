@@ -10,12 +10,14 @@ import type {
   AdminGroupListItemDto,
   AdminLegendaryResultDto,
   AdminNotifyResultDto,
+  AdminPasswordResetEmailResultDto,
   AdminPasswordResetResultDto,
   AdminStatsDto,
   AdminUserDetailDto,
   AdminUserListItemDto,
   ContentReportStatus,
   ContentReportTarget,
+  Gender,
   GoalDto,
   UserRole,
 } from '../shared';
@@ -23,7 +25,9 @@ import { PrismaService } from '../common/prisma.service';
 import { badRequest, conflict, notFound } from '../common/errors';
 import { isUniqueViolation } from '../common/prisma-errors';
 import { BCRYPT_ROUNDS } from '../auth/auth.constants';
+import { PasswordResetService } from '../auth/password-reset.service';
 import { UsersService } from '../users/users.service';
+import { currentAge, isMinorAge } from '../users/age';
 import { GoalsService } from '../goals/goals.service';
 import type { UpdateGoalBody } from '../goals/dto/goal.dto';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -67,6 +71,7 @@ export class AdminService {
     private readonly push: PushService,
     private readonly gamification: GamificationService,
     private readonly reports: ReportGeneratorService,
+    private readonly passwordReset: PasswordResetService,
   ) {}
 
   // ───────────────────────── audit
@@ -167,6 +172,7 @@ export class AdminService {
       this.prisma.groupMember.findMany({ where: { userId: id, leftAt: null }, include: { group: { select: { id: true, name: true } } } }),
       this.prisma.contentReport.count({ where: { status: 'OPEN', targetType: 'USER', targetId: id } }),
     ]);
+    const age = currentAge(u.declaredAge, u.declaredAgeAt, new Date());
     return {
       ...this.toListItem(u),
       bannedReason: u.bannedReason,
@@ -174,6 +180,9 @@ export class AdminService {
       legendaryPraiseAt: u.stats?.legendaryPraiseAt?.toISOString() ?? null,
       groups: memberships.map((m) => ({ id: m.group.id, name: m.group.name, role: m.role })),
       openReportsAgainst,
+      age,
+      isMinor: isMinorAge(age),
+      gender: (u.gender as Gender | null) ?? null,
     };
   }
 
@@ -208,6 +217,13 @@ export class AdminService {
     ]);
     await this.audit(adminId, 'USER_PASSWORD_RESET', 'USER', id);
     return { temporaryPassword: temp };
+  }
+
+  /** Sends the user the same 6-digit reset code as "Nie pamiętam hasła" in the app. Password is unchanged until they use it. */
+  async sendPasswordResetEmail(adminId: string, id: string): Promise<AdminPasswordResetEmailResultDto> {
+    const sentTo = await this.passwordReset.sendForUser(id);
+    await this.audit(adminId, 'USER_PASSWORD_RESET_EMAIL', 'USER', id, { sentTo });
+    return { sentTo };
   }
 
   async ban(adminId: string, id: string, reason?: string): Promise<AdminUserDetailDto> {

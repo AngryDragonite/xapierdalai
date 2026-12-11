@@ -2,7 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../common/prisma.service';
 import { clampLevel } from '../ai/context/context-builder';
 import { addDays, dayKeyToDate, localToUtc } from '../notifications/local-time';
-import type { Personality, ScreenTimeVisibility, Visibility } from '../shared';
+import type { Gender, GoalType, Personality, ScreenTimeVisibility, Visibility } from '../shared';
+import { effectiveRoastLevel, isMinorUser } from '../users/age';
 import { META_PACKAGES, PROVISIONAL_MIN_COMPLETE_DAYS, SOCIAL_MEDIA_PACKAGES } from './reports.config';
 import type { DataStatus, MemberWeekStats } from './report-types';
 
@@ -28,12 +29,16 @@ type GoalRow = {
   cycles: { periodStart: Date; achieved: number; target: number }[];
 };
 
-/** Goal completion (0..100) for a week; null when not derivable. TODO(spec §6/§16): weighting/scoring. */
+/**
+ * Goal completion (0..100) for a week; null when not derivable. TODO(spec §6/§16): weighting/scoring.
+ * SCREEN_TIME_LIMIT: share of days (cycles) that stayed within the limit – using more is NOT progress.
+ */
 export function goalWeekPercent(g: GoalRow, r: WeekRange): number | null {
   const cycles = g.cycles.filter((c) => {
     const d = c.periodStart.toISOString().slice(0, 10);
     return d >= r.startDay && d <= r.endDay;
   });
+  if (cycles.length && g.type === 'SCREEN_TIME_LIMIT') return round((cycles.filter((c) => c.achieved <= c.target).length / cycles.length) * 100);
   if (cycles.length) return round((cycles.reduce((a, c) => a + (c.target > 0 ? Math.min(1, c.achieved / c.target) : 0), 0) / cycles.length) * 100);
   if (g.checkpoints.length) return round((g.checkpoints.filter((c) => c.completedAt && c.completedAt < r.endUtc).length / g.checkpoints.length) * 100);
   if (g.type === 'ONE_TIME') return g.completedAt && g.completedAt < r.endUtc ? 100 : 0;
@@ -53,7 +58,7 @@ export class ReportStatsService {
   async memberStats(userId: string, week: WeekRange, prev: WeekRange): Promise<MemberWeekStats | null> {
     const p = this.prisma;
     const [user, settings, stats, globalStreak, xp, goals, activityCount, apps, syncs, prevSyncs, daily, prevDaily, dontBelieve, versions] = await Promise.all([
-      p.user.findUnique({ where: { id: userId }, select: { username: true, deletedAt: true } }),
+      p.user.findUnique({ where: { id: userId }, select: { username: true, deletedAt: true, declaredAge: true, declaredAgeAt: true, gender: true } }),
       p.userSettings.findUnique({ where: { userId } }),
       p.userStats.findUnique({ where: { userId } }),
       p.streak.findFirst({ where: { userId, goalId: null } }),
@@ -112,7 +117,7 @@ export class ReportStatsService {
         if (app.countsAsDistraction) distraction += r.foregroundMs;
         if (SOCIAL_MEDIA_PACKAGES.has(r.packageName)) social += r.foregroundMs;
         if (META_PACKAGES.has(r.packageName)) meta += r.foregroundMs;
-        perApp.set(app.label, (perApp.get(app.label) ?? 0) + r.foregroundMs);
+        if (app.countsAsDistraction) perApp.set(app.label, (perApp.get(app.label) ?? 0) + r.foregroundMs); // only distractions are "the enemy"
       }
       const min = (ms: number) => round(ms / 60_000);
       return {
@@ -139,13 +144,15 @@ export class ReportStatsService {
       userId,
       username: user.username,
       personality: settings.personality as Personality,
-      roastLevel: clampLevel(settings.roastLevel),
+      // minors: never above MINOR_MAX_ROAST_LEVEL (also caps the group-wide level)
+      roastLevel: effectiveRoastLevel(clampLevel(settings.roastLevel), isMinorUser(user, week.endUtc)),
+      gender: (user.gender as Gender | null) ?? null,
       optIn: settings.groupRoastOptIn,
       screenTimeVisibility: settings.screenTimeVisibility as ScreenTimeVisibility,
       level: stats?.level ?? 1,
       globalStreak: globalStreak?.current ?? 0,
       xpThisWeek: xp._sum.amount ?? 0,
-      goals: goalStats.map((x) => ({ title: x.g.title, visibility: x.g.visibility as Visibility, weekPercent: x.week })),
+      goals: goalStats.map((x) => ({ title: x.g.title, type: x.g.type as GoalType, visibility: x.g.visibility as Visibility, weekPercent: x.week })),
       completionPercent: avg(goalStats.map((x) => x.week)),
       prevCompletionPercent: avg(goalStats.filter((x) => x.g.createdAt < prev.endUtc).map((x) => x.prev)),
       activityCount,

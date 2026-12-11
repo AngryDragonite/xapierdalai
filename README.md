@@ -19,10 +19,11 @@ cd backend
 docker compose up -d          # PostgreSQL
 cp .env.example .env          # uzupełnij JWT_SECRET, klucze AI, Firebase
 npm run sync:shared
-npx prisma db push            # tworzy/aktualizuje schemat bez kasowania danych (NIE używać migrate dev – brak folderu migracji)
+npm run db:deploy            # nakłada migracje z prisma/migrations (NIE używać prisma migrate dev ani db push)
 npm run start:dev             # http://localhost:3000/api
 npx jest                      # testy jednostkowe
 ```
+Zmiana `schema.prisma`: `npm run db:migration -- nazwa_zmiany` (tworzy migrację i nakłada ją lokalnie; przeczytaj SQL przed commitem). Wdrożenie na serwer: `deploy/README.md`.
 Bez kluczy AI aplikacja działa na lokalnych tekstach awaryjnych; bez Firebase powiadomienia są logowane.
 
 ## Mobile (Android)
@@ -41,13 +42,21 @@ cd android && ./gradlew assembleDebug --max-workers=2 -PreactNativeArchitectures
 ## Panel admina
 ```bash
 cd backend
-npx prisma db push                          # dodaje nowe kolumny/tabele (rola, blokady, audyt) bez kasowania danych
 npm run admin:grant -- twoj@email.pl        # konto założone wcześniej w apce dostaje rolę ADMIN
 cd ../admin
 npm install
 npm run dev                                 # http://localhost:5173 (proxy /api → localhost:3000)
 ```
 Panel: użytkownicy (szukaj, dodaj, reset hasła, blokada, rola, usunięcie), cele (podgląd, edycja, postępy), powiadomienie na klik (AI albo własny tekst), legendarna pochwała na klik, grupy z generowaniem raportu na klik, kolejka moderacji, dziennik audytu.
+
+## Dane demo i próbki AI (dopracowanie promptów)
+```bash
+cd backend
+npm run demo:seed             # 6 fikcyjnych kont @demo.xapierdalai.test + cele, czas ekranu, grupy (kasuje i tworzy od nowa)
+npm run demo:seed -- --delete # usuwa tylko dane demo
+npm run demo:ai               # generuje powiadomienia, komentarze, zaczepki i raporty → docs/prompt-review/probki-*.md
+```
+Skrypty ruszają wyłącznie konta z domeną `@demo.xapierdalai.test` i ich grupy. Na konta demo można się zalogować w apce (hasło w `scripts/demo/seed-demo.ts`). `demo:ai` kosztuje kilkadziesiąt centów (Haiku + raporty); bez klucza xAI raporty idą przez Claude Sonnet tylko w tym procesie.
 
 ## Windows
 - PostgreSQL: Docker Desktop (backend WSL2 działa sam) i `docker compose up -d` w `backend/` – baza pod `localhost:5432`; albo natywny instalator PostgreSQL.

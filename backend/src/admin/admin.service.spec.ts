@@ -41,7 +41,7 @@ describe('AdminService.resolveReport', () => {
   const setup = async () => {
     const prisma = createFakePrisma();
     const push = { sendToUser: jest.fn().mockResolvedValue(1) };
-    const svc = new AdminService(prisma as unknown as PrismaService, {} as never, {} as never, {} as never, push as never, {} as never, {} as never);
+    const svc = new AdminService(prisma as unknown as PrismaService, {} as never, {} as never, {} as never, push as never, {} as never, {} as never, {} as never);
     const admin = await prisma.user.create({ data: { email: 'a@x.pl', username: 'admin', passwordHash: 'x', role: 'ADMIN' } });
     const author = await prisma.user.create({ data: { email: 'w@x.pl', username: 'wredny', passwordHash: 'x' } });
     const victim = await prisma.user.create({ data: { email: 'v@x.pl', username: 'ofiara', passwordHash: 'x' } });

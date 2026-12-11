@@ -237,6 +237,7 @@ export class NotificationsService {
       trigger,
       facts: ctx.facts as unknown as Facts,
       forbiddenStrings: ctx.forbiddenStrings,
+      gender: ctx.profile.gender,
     });
     return { text: gen.content, model: gen.model, isFallback: gen.isFallback, inputTokens: gen.inputTokens, outputTokens: gen.outputTokens, personality: ctx.profile.personality, roastLevel: ctx.profile.roastLevel };
   }
@@ -363,6 +364,7 @@ export class NotificationsService {
       trigger,
       facts: ctx.facts as unknown as Facts,
       forbiddenStrings: ctx.forbiddenStrings,
+      gender: ctx.profile.gender,
     });
     const row = await this.prisma.aiMessage.update({
       where: { id: slot.id },

@@ -2,11 +2,13 @@ import { useState } from 'react';
 import type {
   AdminLegendaryResultDto,
   AdminNotifyResultDto,
+  AdminPasswordResetEmailResultDto,
   AdminPasswordResetResultDto,
   AdminUserDetailDto,
   GoalDto,
   NotificationTrigger,
 } from '@shared';
+import { GENDER_LABELS, MINOR_MAX_ROAST_LEVEL } from '@shared';
 import { api } from '../api';
 import { Loadable, fmtDate, go, useAction, useLoad } from '../ui';
 import { UserBadges } from './Users';
@@ -44,14 +46,16 @@ export function UserDetailPage({ id }: { id: string }) {
               </h1>
             </div>
             <div className="grid" style={{ marginBottom: 16 }}>
-              <Info label="Email" value={u.email} />
+              <Info label="Email" value={u.email} wide />
+              <Info label="Wiek" value={u.age === null ? '— (konto sprzed pytania o wiek)' : u.isMinor ? `${u.age} (cenzura, maks. poziom ${MINOR_MAX_ROAST_LEVEL})` : String(u.age)} />
+              <Info label="Płeć" value={u.gender ? GENDER_LABELS[u.gender] : '— (konto sprzed pytania)'} />
               <Info label="Poziom / XP" value={`${u.level} / ${u.xp}`} />
               <Info label="Postać / roast" value={u.settings ? `${u.settings.personality} / ${u.settings.roastLevel}` : '—'} />
               <Info label="Urządzenia (push)" value={String(u.devices)} />
               <Info label="Założone" value={fmtDate(u.createdAt)} />
               <Info label="Legendarna pochwała" value={fmtDate(u.legendaryPraiseAt)} />
               <Info label="Otwarte zgłoszenia na usera" value={String(u.openReportsAgainst)} />
-              <Info label="Grupy" value={u.groups.map(g => `${g.name} (${g.role})`).join(', ') || '—'} />
+              <Info label="Grupy" value={u.groups.map(g => `${g.name} (${g.role})`).join(', ') || '—'} wide />
             </div>
             {u.bannedAt ? (
               <div className="card error">
@@ -107,9 +111,9 @@ export function UserDetailPage({ id }: { id: string }) {
   );
 }
 
-function Info({ label, value }: { label: string; value: string }) {
+function Info({ label, value, wide }: { label: string; value: string; wide?: boolean }) {
   return (
-    <div className="card stat" style={{ marginBottom: 0 }}>
+    <div className={`card stat${wide ? ' wide' : ''}`} style={{ marginBottom: 0 }}>
       <div className="faint">{label}</div>
       <div>{value}</div>
     </div>
@@ -215,8 +219,12 @@ function AccountCard({ user, onChange }: { user: AdminUserDetailDto; onChange: (
   const [temp, setTemp] = useState<string | null>(null);
   const [reason, setReason] = useState('');
   const { busy, run } = useAction();
+  const resetEmail = async () => {
+    if (!window.confirm(`Wysłać do ${user.username} (${user.email}) e-mail z kodem do ustawienia nowego hasła? Obecne hasło działa, dopóki użytkownik go nie zmieni.`)) return;
+    await run('resetEmail', () => api.post<AdminPasswordResetEmailResultDto>(`/admin/users/${user.id}/password-reset-email`), r => `Kod wysłany na ${r.sentTo}`);
+  };
   const reset = async () => {
-    if (!window.confirm(`Zresetować hasło ${user.username}? Wszystkie sesje zostaną wylogowane.`)) return;
+    if (!window.confirm(`Ustawić ${user.username} hasło tymczasowe? Obecne hasło przestanie działać, wszystkie sesje zostaną wylogowane, a nowe hasło musisz przekazać sam.`)) return;
     const r = await run('reset', () => api.post<AdminPasswordResetResultDto>(`/admin/users/${user.id}/reset-password`), 'Hasło zresetowane');
     if (r) setTemp(r.temporaryPassword);
   };
@@ -243,8 +251,11 @@ function AccountCard({ user, onChange }: { user: AdminUserDetailDto; onChange: (
     <div className="card">
       <h2>Konto</h2>
       <div className="row" style={{ marginBottom: 10 }}>
+        <button className="primary" disabled={!!busy || !!user.deletedAt} onClick={resetEmail}>
+          {busy === 'resetEmail' ? 'Wysyłam…' : 'Wyślij mail z resetem hasła'}
+        </button>
         <button disabled={!!busy} onClick={reset}>
-          Resetuj hasło
+          Hasło tymczasowe
         </button>
         <button disabled={!!busy} onClick={role}>
           {user.role === 'ADMIN' ? 'Odbierz admina' : 'Nadaj admina'}

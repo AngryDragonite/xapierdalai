@@ -16,6 +16,7 @@ import { AppHeader } from '../components/AppHeader';
 // auth + onboarding
 import IntroScreen from '../screens/onboarding/IntroScreen';
 import AuthScreen from '../screens/auth/AuthScreen';
+import ForgotPasswordScreen from '../screens/auth/ForgotPasswordScreen';
 import ProfileSetupScreen from '../screens/onboarding/ProfileSetupScreen';
 import PersonalityScreen from '../screens/onboarding/PersonalityScreen';
 import RoastLevelScreen from '../screens/onboarding/RoastLevelScreen';
@@ -124,6 +125,7 @@ function AuthFlow() {
     <AuthStack.Navigator screenOptions={{ ...stackOptions, headerShown: false }}>
       <AuthStack.Screen name="Intro" component={IntroScreen} />
       <AuthStack.Screen name="Auth" component={AuthScreen} />
+      <AuthStack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
     </AuthStack.Navigator>
   );
 }

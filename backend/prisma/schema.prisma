@@ -15,6 +15,12 @@ enum UserRole {
   ADMIN
 }
 
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
 enum Personality {
   GRANDMA
   TRAINER
@@ -78,8 +84,12 @@ model User {
   passwordHash        String
   username            String    @unique
   avatar              String?
-  /// TODO(spec §4/§21): age policy undecided – stored for later gating of strong roasts
+  /// unused (superseded by declaredAge)
   birthYear           Int?
+  /// age in full years declared at registration (only the number is asked); null = account from before age was asked
+  declaredAge         Int?
+  declaredAgeAt       DateTime?
+  gender              Gender?
   onboardingCompleted Boolean   @default(false)
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
@@ -107,6 +117,21 @@ model User {
   aiMessages     AiMessage[]
   anomalies      AnomalyFlag[]
   idempotency    IdempotencyRecord[]
+  passwordResetCodes PasswordResetCode[]
+}
+
+/// 6-digit e-mail code for "forgot password". Only the bcrypt hash is stored; single use, short-lived.
+model PasswordResetCode {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int       @default(0)
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
 }
 
 model UserSettings {

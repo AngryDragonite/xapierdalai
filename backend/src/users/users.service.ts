@@ -1,6 +1,7 @@
 import { Injectable, Logger, Inject, forwardRef } from '@nestjs/common';
 import type { User, UserSettings } from '@prisma/client';
-import type { MeDto, Personality, RoastLevel, RoastMode, ScreenTimeVisibility, UserProfileDto, UserSettingsDto } from '../shared';
+import { ADULT_AGE, MINOR_MAX_ROAST_LEVEL } from '../shared';
+import type { Gender, MeDto, Personality, RoastLevel, RoastMode, ScreenTimeVisibility, UserProfileDto, UserSettingsDto } from '../shared';
 import { PrismaService } from '../common/prisma.service';
 import { GamificationService } from '../gamification/gamification.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -10,6 +11,7 @@ import { isUniqueViolation } from '../common/prisma-errors';
 import { localDateKey, keyToDate } from '../common/time';
 import { UpdateProfileBody, UpdateSettingsBody } from './users.dto';
 import { validateSettings } from './settings-rules';
+import { currentAge, isMinorAge, isMinorUser } from './age';
 
 export function toSettingsDto(s: UserSettings): UserSettingsDto {
   return {
@@ -56,6 +58,7 @@ export class UsersService {
   async getProfile(userId: string, user?: User): Promise<UserProfileDto> {
     const u = user ?? (await this.loadUser(userId));
     const stats = await this.gamification.getProfileStats(userId);
+    const age = currentAge(u.declaredAge, u.declaredAgeAt, clock.now());
     return {
       id: u.id,
       username: u.username,
@@ -70,6 +73,9 @@ export class UsersService {
       legendaryPraiseUnlocked: stats.legendaryPraiseUnlocked,
       onboardingCompleted: u.onboardingCompleted,
       createdAt: u.createdAt.toISOString(),
+      age,
+      isMinor: isMinorAge(age),
+      gender: (u.gender as Gender | null) ?? null,
     };
   }
 
@@ -98,7 +104,7 @@ export class UsersService {
   }
 
   async updateSettings(userId: string, body: UpdateSettingsBody): Promise<MeDto> {
-    await this.loadUser(userId);
+    const user = await this.loadUser(userId);
     const current = await this.getSettings(userId);
     const patch: Partial<UserSettingsDto> = {};
     for (const [k, v] of Object.entries(body)) if (v !== undefined) (patch as Record<string, unknown>)[k] = v;
@@ -106,6 +112,9 @@ export class UsersService {
     const merged: UserSettingsDto = { ...toSettingsDto(current), ...patch };
     const errors = validateSettings(merged);
     if (errors.length) throw badRequest('VALIDATION_FAILED', errors.join('; '));
+    if (patch.roastLevel !== undefined && patch.roastLevel > MINOR_MAX_ROAST_LEVEL && isMinorUser(user, clock.now())) {
+      throw badRequest('ROAST_LEVEL_MINOR', `Below ${ADULT_AGE} the highest roast level is ${MINOR_MAX_ROAST_LEVEL}`);
+    }
 
     const now = clock.now();
     const consentChanged = patch.trackingConsent !== undefined && patch.trackingConsent !== current.trackingConsent;

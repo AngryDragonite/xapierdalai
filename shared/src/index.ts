@@ -66,6 +66,12 @@ export interface UserProfileDto {
   legendaryPraiseUnlocked: boolean;
   onboardingCompleted: boolean;
   createdAt: string;
+  /** age declared at registration + full years since; null for accounts created before age was asked */
+  age: number | null;
+  /** age < ADULT_AGE → censorship mode is forced on and roast level is capped at MINOR_MAX_ROAST_LEVEL */
+  isMinor: boolean;
+  /** grammatical gender used by the AI texts; null for accounts created before it was asked */
+  gender: Gender | null;
 }
 
 export interface MeDto {
@@ -77,6 +83,39 @@ export interface AuthResponseDto {
   accessToken: string;
   refreshToken: string;
   user: MeDto;
+}
+
+/** Age rules (decided 2026-12-08): accounts from 16; 16–17 get censorship mode forced on. */
+export const MIN_REGISTRATION_AGE = 16;
+export const ADULT_AGE = 18;
+/** highest roast level available below ADULT_AGE */
+export const MINOR_MAX_ROAST_LEVEL: RoastLevel = 2;
+
+/** Only used for Polish grammatical forms in AI texts (zrobiłeś / zrobiłaś). OTHER = forms avoiding gender. */
+export type Gender = 'MALE' | 'FEMALE' | 'OTHER';
+export const GENDERS: Gender[] = ['MALE', 'FEMALE', 'OTHER'];
+export const GENDER_LABELS: Record<Gender, string> = { MALE: 'Mężczyzna', FEMALE: 'Kobieta', OTHER: 'Wolę nie podawać' };
+
+export interface RegisterRequestDto {
+  email: string;
+  password: string;
+  username: string;
+  /** declared age in full years (only the number is asked, no birth date) */
+  age: number;
+  gender: Gender;
+  timezone?: string;
+}
+
+/** Step 1: e-mail with a 6-digit code (always 204 – does not reveal whether the account exists). */
+export interface PasswordResetRequestDto {
+  email: string;
+}
+
+/** Step 2: code + new password → password changed, all sessions revoked, fresh tokens returned. */
+export interface PasswordResetConfirmDto {
+  email: string;
+  code: string;
+  newPassword: string;
 }
 
 // ───────────────────────── Goals (spec §6)
@@ -531,6 +570,15 @@ export interface AdminUserDetailDto extends AdminUserListItemDto {
   legendaryPraiseAt: string | null;
   groups: { id: string; name: string; role: string }[];
   openReportsAgainst: number;
+  /** null = account created before age was asked */
+  age: number | null;
+  isMinor: boolean;
+  gender: Gender | null;
+}
+
+export interface AdminPasswordResetEmailResultDto {
+  /** address the reset code was sent to */
+  sentTo: string;
 }
 
 export interface AdminCreateUserDto {
